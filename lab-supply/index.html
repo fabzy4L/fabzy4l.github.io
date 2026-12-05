@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab supply demo · Fabian Alvarez-Primo</title>
+  <meta name="description" content="A clinical lab's supply chain as a model: testing protocol to reagent kits and LC-MS batches, run on synthetic numbers. Fabian Alvarez-Primo, PhD." />
+  <meta property="og:title" content="From protocol to reagent: planning a clinical lab's supply chain" />
+  <meta property="og:image" content="https://fabzy4l.github.io/assets/og-labops.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a09; --ink: #f0ede8; --text: #c8c4bc; --text-soft: #aeaaa2; --text-muted: #948f87;
+      --accent: #e8520a; --accent-line: rgba(232,82,10,0.15); --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --s1: #338ced; --s2: #e76624;
+      --pixel: 'Silkscreen', ui-monospace, monospace; --serif: Georgia, 'Times New Roman', serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 48px 48px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+    header { padding-top: 56px; }
+    .back { display: inline-flex; align-items: center; gap: .75rem; font-family: var(--pixel); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); text-decoration: none; margin-bottom: 1.5rem; }
+    .back img { width: 28px; height: 28px; image-rendering: pixelated; }
+    h1 { font-size: clamp(30px, 7vw, 46px); font-weight: 400; line-height: 1.12; color: var(--ink); letter-spacing: -.02em; }
+    .lede { font-size: 17px; line-height: 1.8; color: var(--text-soft); margin-top: 1.25rem; max-width: 680px; }
+    .divider { height: 2px; margin: 2.5rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.25) 0 4px, transparent 4px 12px); }
+    section { margin-bottom: 3rem; }
+    .s-head { display: flex; align-items: baseline; gap: .9rem; margin-bottom: .6rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: .1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.75; color: var(--text-muted); margin-bottom: 1.2rem; max-width: 680px; }
+    .label { font-family: var(--pixel); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-muted); }
+
+    /* controls */
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    fieldset { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 14px 16px 6px; min-width: 0; }
+    legend { font-family: var(--pixel); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); padding: 0 6px; }
+    .ctl { margin-bottom: 12px; }
+    .ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--text-soft); }
+    .ctl output { font-family: var(--pixel); font-size: 11px; color: var(--ink); white-space: nowrap; }
+    input[type=range] { width: 100%; height: 28px; accent-color: var(--accent); background: transparent; }
+    .fixed { font-size: 12.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; }
+
+    /* figures and tables */
+    .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 1rem 0; }
+    .fig { border: 1px solid var(--hair); border-radius: 8px; padding: 12px 14px; }
+    .fig b { display: block; font-weight: 400; font-size: 26px; color: var(--ink); line-height: 1.2; margin-top: 4px; }
+    .fig small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .tablewrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { font-family: var(--pixel); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--hair); text-align: right; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    td:first-child { color: var(--ink); }
+    .warn { color: var(--accent); font-size: 12px; }
+
+    /* svg */
+    .flowwrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; padding: 8px; }
+    svg text { font-family: var(--serif); fill: var(--text); }
+    svg .t-ink { fill: var(--ink); }
+    svg .t-muted { fill: var(--text-muted); }
+    .chart { margin-top: 1.2rem; }
+    .chart h3 { font-size: 15px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-soft); margin: 4px 0 2px; }
+    .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+    .readout { font-size: 13px; color: var(--text-soft); min-height: 20px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .plot { touch-action: pan-y; }
+    details { margin-top: 1rem; font-size: 14px; }
+    summary { cursor: pointer; color: var(--text-soft); }
+    details table { margin-top: 8px; }
+
+    .scrollhint { display: none; }
+    @media (max-width: 640px) { .scrollhint { display: block; } }
+    footer { border-top: 1px solid var(--hair); padding: 24px 0 48px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    footer p { font-size: 13px; font-style: italic; color: var(--text-muted); }
+    footer a { font-family: var(--pixel); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="28" height="28" />Fabian Alvarez-Primo</a>
+    <h1>From protocol to reagent: planning a clinical lab's supply chain</h1>
+    <p class="lede">In 2021 and 2022 I supervised testing at a CLIA toxicology lab and ran its supply chain by hand: reagents, calibrators, controls and consumables for immunoassay screens and LC-MS. This page writes down the model behind that work and runs it on synthetic numbers. Move the sliders to see how a clinic's testing protocol turns into kits on a shelf and specimens in a queue.</p>
+  </header>
+
+  <div class="divider"></div>
+
+  <section aria-labelledby="h-demand">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-demand">Demand</h2></div>
+    <p class="s-intro">The clinic's protocol sets the demand. How often each patient is tested, and with which panel, decides how many specimens arrive; the payer decides whether the lab tests them or sends them out.</p>
+    <div class="controls" id="controls"></div>
+    <p class="fixed">Fixed: 20 working days a month, 2 control tests per assay per run day, service factor z = 1.65. Prelims are screened in-house or sent out; only full urinalyses go to LC-MS.</p>
+  </section>
+
+  <section aria-labelledby="h-flow">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-flow">Specimen flow</h2></div>
+    <p class="s-intro">Specimens a month. Band width follows the count; the reference lab branch ends there, since its reagents belong to someone else.</p>
+    <div class="flowwrap"><div id="flow"></div></div>
+    <p class="fixed scrollhint">Swipe sideways to see the whole diagram.</p>
+  </section>
+
+  <section aria-labelledby="h-reag">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-reag">Reagents</h2></div>
+    <p class="s-intro">Each assay runs on every in-house specimen, plus two control tests every run day. Kits come whole, so the question each month is whether usable tests on hand will last until the next order arrives. A kit that lasts many months has the opposite problem: it can expire before it's finished.</p>
+    <div class="figs" id="reagfigs"></div>
+    <div class="tablewrap"><table id="kits"></table></div>
+    <p class="fixed">Order rule: order one kit when usable tests fall below the order-up-to level. Kit sizes and prices are invented for this demo.</p>
+  </section>
+
+  <section aria-labelledby="h-lcms">
+    <div class="s-head"><span class="s-num">04</span><h2 id="h-lcms">LC-MS batches</h2></div>
+    <p class="s-intro">The LC-MS ran overnight with nobody on site, and sometimes faulted. A bigger batch spreads the standards and washes over more specimens, but puts more specimens behind a fault. The chart shows both as batch size changes.</p>
+    <div class="figs" id="lcfigs"></div>
+    <div class="chart" id="chart"></div>
+    <details>
+      <summary>Table view of the chart</summary>
+      <div class="tablewrap"><table id="sweep"></table></div>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-cell">
+    <div class="s-head"><span class="s-num">05</span><h2 id="h-cell">The same model in a cell therapy lab</h2></div>
+    <div class="tablewrap">
+    <table class="map">
+      <thead><tr><th>Toxicology lab</th><th style="text-align:left">Cell therapy lab</th></tr></thead>
+      <tbody>
+        <tr><td>Testing protocol and intervals</td><td style="text-align:left">Manufacturing schedule and patient slots</td></tr>
+        <tr><td>Payer decides in-house or send-out</td><td style="text-align:left">Program decides in-house or contract manufacturer</td></tr>
+        <tr><td>Panel recipe: tests per specimen</td><td style="text-align:left">Batch record: media, cytokines, vector and release assays per batch</td></tr>
+        <tr><td>Kit expiry and opened-vial stability</td><td style="text-align:left">Reagent expiry and hold times for thawed material</td></tr>
+        <tr><td>QC on every new reagent lot</td><td style="text-align:left">Raw material qualification before release</td></tr>
+        <tr><td>Overnight instrument faults</td><td style="text-align:left">Incubator and bioreactor excursions</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <footer>
+    <p>All numbers on this page are synthetic. No patient, payer or supplier data from the lab is used.</p>
+    <a href="../work/">Back to work</a>
+  </footer>
+</div>
+
+<script type="module">
+import { compute, batchSweep, DEFAULTS, KITS } from './model.js';
+
+const SPEC = [
+  { group: 'Patients', items: [
+    ['high', 'High-risk patients (prelim monthly for two months, full UA in the third)', 0, 800, 10, 0],
+    ['standard', 'Standard patients, full UA every 3 months', 0, 1500, 10, 0],
+    ['sixMonth', 'Patients tested every 6 months', 0, 1000, 10, 0],
+    ['newPatients', 'New patients a month (full UA at intake)', 0, 400, 5, 0] ] },
+  { group: 'Routing', items: [
+    ['share', 'Share tested in-house (the rest go to a reference lab)', 0.2, 1, 0.01, 2] ] },
+  { group: 'Inventory', items: [
+    ['rerun', 'Rerun rate', 0, 0.15, 0.005, 3],
+    ['cv', 'Day-to-day variation (CV of daily tests)', 0.1, 0.6, 0.01, 2],
+    ['lead', 'Lead time, order to usable kit (days)', 1, 6, 1, 0] ] },
+  { group: 'LC-MS', items: [
+    ['batch', 'LC-MS batch size', 20, 100, 1, 0],
+    ['minutes', 'Minutes per injection', 6, 20, 1, 0],
+    ['faultRate', 'Fault rate, faults per run hour', 0, 0.1, 0.005, 3] ] },
+];
+
+const state = { ...DEFAULTS };
+const $ = (id) => document.getElementById(id);
+const n0 = (x) => Math.round(x).toLocaleString('en-US');
+const n1 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const n2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (x) => n1(x * 100) + '%';
+const money = (x) => '$' + n2(x);
+
+// controls
+const outs = {};
+$('controls').innerHTML = SPEC.map((g) => `<fieldset><legend>${g.group}</legend>${g.items.map(([k, lab, lo, hi, st]) =>
+  `<div class="ctl"><label for="c-${k}"><span>${lab}</span><output id="o-${k}"></output></label>
+   <input type="range" id="c-${k}" min="${lo}" max="${hi}" step="${st}" value="${state[k]}"></div>`).join('')}</fieldset>`).join('');
+const fmtIn = (k, v) => {
+  if (k === 'share') return Math.round(v * 100) + '%';
+  if (k === 'rerun') return (v * 100).toFixed(1) + '%';
+  if (k === 'cv') return v.toFixed(2);
+  if (k === 'faultRate') return v.toFixed(3);
+  return String(Math.round(v));
+};
+SPEC.forEach((g) => g.items.forEach(([k]) => {
+  const el = $('c-' + k);
+  outs[k] = $('o-' + k);
+  el.addEventListener('input', () => { state[k] = parseFloat(el.value); update(); });
+}));
+
+function fig(label, value, note) {
+  return `<div class="fig"><span class="label">${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+}
+
+// flow diagram
+function flow(r, W) {
+  const H = 300, k = 90 / 1400;
+  const cols = [0, W * 0.27, W * 0.52, W * 0.78], bw = Math.min(118, W * 0.2);
+  const nodes = {
+    pat: { c: 0, cy: 150, label: 'Patients', n: r.total },
+    pre: { c: 1, cy: 70, label: 'Prelims', n: r.prelims },
+    ful: { c: 1, cy: 215, label: 'Full UAs', n: r.full },
+    inh: { c: 2, cy: 95, label: 'In-house', n: r.inHouse },
+    ref: { c: 2, cy: 245, label: 'Reference lab', n: r.sendOut },
+    scr: { c: 3, cy: 55, label: 'Immunoassay screen', n: r.inHouse },
+    lcm: { c: 3, cy: 175, label: 'LC-MS', n: r.inHouseFull },
+  };
+  Object.values(nodes).forEach((nd) => {
+    nd.x = cols[nd.c]; nd.h = Math.max(30, nd.n * k); nd.top = nd.cy - nd.h / 2; nd.o = nd.top; nd.i = nd.top;
+  });
+  const share = r.inHouse / (r.total || 1);
+  const links = [
+    ['pat', 'pre', r.prelims], ['pat', 'ful', r.full],
+    ['pre', 'inh', r.prelims * share], ['pre', 'ref', r.prelims * (1 - share)],
+    ['ful', 'inh', r.full * share], ['ful', 'ref', r.full * (1 - share)],
+    ['inh', 'scr', r.inHouse], ['inh', 'lcm', r.inHouseFull],
+  ];
+  let bands = '';
+  links.forEach(([a, b, f]) => {
+    const A = nodes[a], B = nodes[b], wd = Math.max(f * k, f > 0 ? 1 : 0);
+    if (!wd) return;
+    const y0 = A.o + wd / 2, y1 = B.i + wd / 2; A.o += wd; B.i += wd;
+    const x0 = A.x + bw, x1 = B.x, mx = (x0 + x1) / 2;
+    bands += `<path d="M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}" fill="none" stroke="var(--accent)" stroke-opacity=".28" stroke-width="${wd.toFixed(1)}"/>`;
+  });
+  const boxes = Object.values(nodes).map((nd) => {
+    const y = nd.top, tx = nd.x + 8;
+    return `<rect x="${nd.x}" y="${y}" width="${bw}" height="${nd.h}" fill="#0a0a09" stroke="var(--accent)" stroke-opacity=".5" rx="3"/>
+    <text class="t-muted" x="${tx}" y="${nd.cy - 3}" font-size="11">${nd.label}</text>
+    <text class="t-ink" x="${tx}" y="${nd.cy + 12}" font-size="14">${n0(nd.n)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Specimens a month: ${n0(r.total)} total, ${n0(r.inHouse)} in-house, ${n0(r.sendOut)} to the reference lab, ${n0(r.inHouseFull)} to LC-MS.">${bands}${boxes}</svg>`;
+}
+
+// line chart panel
+const SERIES = [
+  { key: 'overheadShare', title: 'Overhead share (standards and washes as a share of tray slots)', color: 'var(--s1)', fmt: pct, max: 0.24 },
+  { key: 'delayedPerMonth', title: 'Specimens delayed a month by a fault', color: 'var(--s2)', fmt: n1, max: null },
+];
+let hoverB = null;
+function charts(W) {
+  const sweep = batchSweep(state);
+  const H = 150, m = { l: 44, r: 14, t: 10, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const X = (b) => m.l + ((b - 20) / 80) * pw;
+  const cur = state.batch;
+  const legend = `<div class="legend">${SERIES.map((s) => `<span><i style="background:${s.color}"></i>${s.title}</span>`).join('')}</div>`;
+  const panels = SERIES.map((s, si) => {
+    const vals = sweep.map((d) => d[s.key]);
+    const top = s.max ?? Math.max(1, Math.ceil(Math.max(...vals) / 10) * 10);
+    const Y = (v) => m.t + ph - (v / top) * ph;
+    const pts = sweep.map((d) => `${X(d.batch).toFixed(1)},${Y(d[s.key]).toFixed(1)}`).join(' ');
+    const here = sweep[cur - 20][s.key];
+    const grid = [0, 0.5, 1].map((f) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="rgba(200,196,188,.12)"/>
+      <text class="t-muted" x="${m.l - 6}" y="${Y(top * f) + 4}" font-size="11" text-anchor="end">${s.key === 'overheadShare' ? Math.round(top * f * 100) + '%' : n0(top * f)}</text>`).join('');
+    const xt = [20, 40, 60, 80, 100].map((b) => `<text class="t-muted" x="${X(b)}" y="${H - 6}" font-size="11" text-anchor="middle">${b}</text>`).join('');
+    const hov = hoverB ? `<line x1="${X(hoverB)}" x2="${X(hoverB)}" y1="${m.t}" y2="${m.t + ph}" stroke="var(--text-muted)" stroke-dasharray="3 3"/>
+      <circle cx="${X(hoverB)}" cy="${Y(sweep[hoverB - 20][s.key])}" r="4" fill="${s.color}" stroke="#0a0a09" stroke-width="2"/>` : '';
+    const lblX = X(cur) > W * 0.7 ? X(cur) - 8 : X(cur) + 8, anchor = X(cur) > W * 0.7 ? 'end' : 'start';
+    return `<svg class="plot" data-i="${si}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${s.title} against batch size, 20 to 100. At batch ${cur}: ${s.fmt(here)}.">
+      ${grid}${xt}
+      <polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="${X(cur)}" x2="${X(cur)}" y1="${m.t}" y2="${m.t + ph}" stroke="var(--accent)" stroke-width="1"/>
+      <circle cx="${X(cur)}" cy="${Y(here)}" r="4.5" fill="${s.color}" stroke="#0a0a09" stroke-width="2"/>
+      <text class="t-ink" x="${lblX}" y="${Math.min(Math.max(Y(here) - 8, m.t + 10), m.t + ph - 4)}" font-size="12" text-anchor="${anchor}">batch ${cur}: ${s.fmt(here)}</text>
+      ${hov}</svg>`;
+  }).join('');
+  const ro = hoverB ? SERIES.map((s) => `${s.fmt(sweep[hoverB - 20][s.key])} ${s.key === 'overheadShare' ? 'overhead' : 'delayed a month'}`).join(' · ') : 'Hover or touch the chart to read other batch sizes.';
+  return `${legend}${panels}<div class="readout">${hoverB ? `Batch ${hoverB}: ` : ''}${ro}</div><div class="label" style="text-align:right">Batch size (specimens)</div>`;
+}
+
+function sweepTable() {
+  const rows = [];
+  for (let b = 20; b <= 100; b += 10) rows.push(batchSweep(state, b, b)[0]);
+  $('sweep').innerHTML = `<thead><tr><th>Batch size</th><th>Overhead share</th><th>Delayed a month</th></tr></thead><tbody>${rows.map((d) =>
+    `<tr><td>${d.batch}</td><td>${pct(d.overheadShare)}</td><td>${n1(d.delayedPerMonth)}</td></tr>`).join('')}</tbody>`;
+}
+
+function update() {
+  const r = compute(state);
+  SPEC.forEach((g) => g.items.forEach(([k]) => { outs[k].textContent = fmtIn(k, state[k]); }));
+  const fw = Math.max(600, $('flow').parentElement.clientWidth - 16);
+  $('flow').innerHTML = flow(r, fw);
+  $('reagfigs').innerHTML =
+    fig('Tests per assay a month', n1(r.testsPerAssay), 'screen plus controls') +
+    fig('Controls share', pct(r.controlsShare), 'of tests are controls') +
+    fig('Reagent cost per specimen', money(r.costPerSpecimen), 'synthetic prices');
+  $('kits').innerHTML = `<thead><tr><th>Assay group</th><th>Months per kit</th><th>Days per kit</th><th>Order-up-to (tests)</th></tr></thead><tbody>${r.kits.map((q) =>
+    `<tr><td>${q.name}${q.assays > 1 ? ` (${q.assays} assays)` : ''}${q.longLife ? '<br><span class="warn">check opened stability</span>' : ''}</td><td>${n1(q.monthsPerKit)}</td><td>${n1(q.daysPerKit)}</td><td>${n0(q.orderUpTo)}</td></tr>`).join('')}</tbody>`;
+  $('lcfigs').innerHTML =
+    fig('Batch interval', n1(r.batchInterval) + ' days', 'between batches') +
+    fig('Average wait', n1(r.avgWait) + ' days', 'for an LC-MS result') +
+    fig('Run hours', n1(r.runHours) + ' h', 'per batch') +
+    fig('Chance of a fault', pct(r.pFault), 'per batch') +
+    fig('Delayed a month', n1(r.delayedPerMonth), 'specimens');
+  $('chart').innerHTML = charts(Math.max(300, $('chart').clientWidth));
+  sweepTable();
+}
+
+const chartEl = $('chart');
+function hover(e) {
+  const svg = e.target.closest('svg.plot'); if (!svg) return;
+  const rect = svg.getBoundingClientRect(), W = rect.width, ml = 44, mr = 14;
+  const b = Math.round(20 + ((e.clientX - rect.left - ml) / (W - ml - mr)) * 80);
+  hoverB = Math.min(100, Math.max(20, b));
+  chartEl.innerHTML = charts(Math.max(300, chartEl.clientWidth));
+}
+chartEl.addEventListener('pointermove', hover);
+chartEl.addEventListener('pointerdown', hover);
+chartEl.addEventListener('pointerleave', () => { hoverB = null; update(); });
+window.addEventListener('resize', update);
+update();
+</script>
+</body>
+</html>
