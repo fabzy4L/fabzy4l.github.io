@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multi-epitope vaccine design · SARS-CoV-2 S1</title>
+<meta name="description" content="In silico immunoinformatics pipeline scanning SARS-CoV-2 spike S1 through IEDB binding predictions, NetChop cleavage redesign, AlphaFold2, RFdiffusion, HDOCKlite and ODE immune kinetics. Fabian Alvarez-Primo, PhD." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e8520a' stroke-width='3'/%3E%3C/svg%3E" />
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  :root {
+    --bg: #0a0a09;
+    --ink: #f0ede8;
+    --text: #c8c4bc;
+    --text-soft: #aeaaa2;
+    --text-muted: #948f87;
+    --accent: #e8520a;
+    --hair: rgba(200,196,188,0.1);
+    --pixel: 'Silkscreen', ui-monospace, monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--serif);
+    -webkit-font-smoothing: antialiased; margin: 0; line-height: 1.7;
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 3rem 16px 5rem; }
+  .back {
+    display: inline-flex; gap: 0.7rem; font-family: var(--pixel); font-size: 11px;
+    letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    text-decoration: none; margin-bottom: 2.5rem;
+  }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink); margin: 0 0 0.6rem; line-height: 1.2; font-weight: normal; }
+  .sub { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2rem; }
+  .lede { font-size: 1.1rem; color: var(--text-soft); margin-bottom: 3rem; }
+  section { margin-bottom: 3.5rem; }
+  .s-head { display: flex; align-items: baseline; gap: 0.9rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.7rem; margin-bottom: 1.4rem; }
+  .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); }
+  h2 { font-size: 1.15rem; color: var(--ink); margin: 0; font-weight: normal; }
+  p { margin: 0 0 1.1rem; }
+  .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .plot { width: 100%; min-width: 620px; height: auto; display: block; margin: 1.5rem 0 0.5rem; }
+  .plot text { font-family: var(--pixel); fill: var(--text-muted); }
+  .plot .ax { font-size: 10.5px; }
+  .plot .lig { font-size: 10.5px; fill: var(--text-soft); letter-spacing: 0.04em; }
+  .plot .lig.focus { fill: var(--ink); }
+  .plot .val { font-size: 11.5px; font-family: var(--serif); }
+  .cap { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); line-height: 1.9; }
+  table { border-collapse: collapse; width: 100%; min-width: 520px; margin: 1.2rem 0 0.6rem; font-size: 0.93rem; }
+  th { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); text-align: right; font-weight: normal; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--hair); }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 0.62rem 0.75rem; text-align: right; border-bottom: 1px solid rgba(200,196,188,0.05); color: var(--text-soft); }
+  td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; color: var(--ink); letter-spacing: 0.02em; }
+  td.hi { color: var(--accent); }
+  .fig { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 1.5rem 0 0.5rem; }
+  .fig img { width: 100%; height: auto; display: block; border: 1px solid var(--hair); }
+  @media (max-width: 560px) { .fig { grid-template-columns: 1fr; } }
+  .note { border-left: 2px solid var(--accent); padding: 0.15rem 0 0.15rem 1.1rem; margin: 1.6rem 0; color: var(--text-soft); }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 2.6rem; }
+  .metric { border: 1px solid var(--hair); padding: 12px 14px; background: rgba(232,82,10,0.03); }
+  .metric .k { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+  .metric .v { font-size: 1.25rem; color: var(--ink); line-height: 1.25; }
+  .metric .v.accent { color: var(--accent); }
+  ul.flags { margin: 0.8rem 0 0; padding-left: 1.2rem; color: var(--text-soft); font-size: 0.96rem; line-height: 1.7; }
+  ul.flags li { margin-bottom: 0.55rem; }
+  footer { border-top: 1px solid var(--hair); padding-top: 1.5rem; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); line-height: 2.2; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../work/">&larr; Work</a>
+
+  <h1>Multi-epitope vaccine design, in silico</h1>
+  <div class="sub">SARS-CoV-2 Spike S1 · IEDB · NetChop 3.1 · AlphaFold2 · RFdiffusion · HDOCKlite · ODE</div>
+
+  <p class="lede">
+    An immunoinformatics pipeline scanning the 685-residue SARS-CoV-2 spike S1 subunit
+    (UniProt P0DTC2) from 44,332 IEDB binding predictions down to a 142-residue candidate
+    peptide construct, v3.1. Every step is computational. No peptide has been synthesized
+    and no binding, immunogenicity or protection has been measured experimentally.
+  </p>
+
+  <div class="metrics" aria-label="Lead construct summary metrics">
+    <div class="metric"><div class="k">IEDB predictions</div><div class="v">44,332</div></div>
+    <div class="metric"><div class="k">Strong binders</div><div class="v accent">74 (0.167%)</div></div>
+    <div class="metric"><div class="k">Lead construct v3.1</div><div class="v">142 aa · 15.1 kDa</div></div>
+    <div class="metric"><div class="k">NetChop max (v3)</div><div class="v accent">0.948 at K77</div></div>
+    <div class="metric"><div class="k">RFdiffusion mean</div><div class="v">0.938 (n=16)</div></div>
+    <div class="metric"><div class="k">AllerTop v2.1</div><div class="v">Non-allergen</div></div>
+  </div>
+
+  <section>
+    <div class="s-head"><span class="s-num">01</span><h2>Epitope screening</h2></div>
+    <p>
+      Overlapping sliding windows generated 4,274 candidate sequences (3,380 MHC-I across
+      8 to 12 residues, 894 MHC-II across 12, 15, 18 and 20 residues). The exported IEDB
+      tables contain 44,332 parseable binding predictions across 4,049 unique peptides and
+      19 HLA alleles (37,180 NetMHCpan-4.1 MHC-I rows and 7,152 NetMHCIIpan-4.0 MHC-II rows).
+      Filtering at IC50 &lt; 50 nM and percentile rank &lt; 0.5% (MHC-I) or &lt; 1.0% (MHC-II)
+      leaves 74 strong-binder predictions across 72 unique peptides: 44 MHC-I and 30 MHC-II.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 290" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Predicted IC50 binding affinities of the six lead epitopes against the 50 nM strong-binder threshold">
+<circle cx="195" cy="22" r="4.5" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.2"/>
+<text x="207" y="26" class="ax">MHC-I (CD8+)</text>
+<circle cx="330" cy="22" r="4.5" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.2"/>
+<text x="342" y="26" class="ax">MHC-II (CD4+)</text>
+<line x1="472" y1="22" x2="494" y2="22" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.75"/>
+<text x="502" y="26" class="ax">50 nM GATE</text>
+<line x1="195.0" y1="40" x2="195.0" y2="245" stroke="rgba(200,196,188,0.07)"/>
+<text x="195.0" y="263" text-anchor="middle" class="ax">0</text>
+<line x1="286.8" y1="40" x2="286.8" y2="245" stroke="rgba(200,196,188,0.07)"/>
+<text x="286.8" y="263" text-anchor="middle" class="ax">10</text>
+<line x1="378.6" y1="40" x2="378.6" y2="245" stroke="rgba(200,196,188,0.07)"/>
+<text x="378.6" y="263" text-anchor="middle" class="ax">20</text>
+<line x1="470.5" y1="40" x2="470.5" y2="245" stroke="rgba(200,196,188,0.07)"/>
+<text x="470.5" y="263" text-anchor="middle" class="ax">30</text>
+<line x1="562.3" y1="40" x2="562.3" y2="245" stroke="rgba(200,196,188,0.07)"/>
+<text x="562.3" y="263" text-anchor="middle" class="ax">40</text>
+<line x1="654.1" y1="40" x2="654.1" y2="245" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+<text x="654.1" y="263" text-anchor="middle" class="ax">50</text>
+<text x="447.5" y="283" text-anchor="middle" class="ax">PREDICTED IEDB IC50 (nM) · LOWER = STRONGER BINDING</text>
+<text x="183" y="64" text-anchor="end" class="lig focus">LPFNDGVYF</text>
+<line x1="195.0" y1="60" x2="232.8" y2="60" stroke="#e8520a" stroke-width="1.6" opacity="0.6"/>
+<circle cx="232.8" cy="60" r="5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.3"><title>LPFNDGVYF (HLA-B*35:01): 4.12 nM · rank 0.02% · VaxiJen 0.5593</title></circle>
+<text x="242.8" y="64" class="val" fill="#e8520a">4.12 nM · B*35:01</text>
+<text x="183" y="98" text-anchor="end" class="lig focus">RLFRKSNLK</text>
+<line x1="195.0" y1="94" x2="239.3" y2="94" stroke="#e8520a" stroke-width="1.6" opacity="0.6"/>
+<circle cx="239.3" cy="94" r="5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.3"><title>RLFRKSNLK (HLA-A*03:01): 4.82 nM · rank 0.01% · VaxiJen -0.2829</title></circle>
+<text x="249.3" y="98" class="val" fill="#e8520a">4.82 nM · A*03:01</text>
+<text x="183" y="132" text-anchor="end" class="lig focus">FPNITNLCPF</text>
+<line x1="195.0" y1="128" x2="244.6" y2="128" stroke="#e8520a" stroke-width="1.6" opacity="0.6"/>
+<circle cx="244.6" cy="128" r="5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.3"><title>FPNITNLCPF (HLA-B*35:01): 5.40 nM · rank 0.02% · VaxiJen 1.3964</title></circle>
+<text x="254.6" y="132" class="val" fill="#e8520a">5.40 nM · B*35:01</text>
+<text x="183" y="166" text-anchor="end" class="lig focus">VLYNSASFSTFK</text>
+<line x1="195.0" y1="162" x2="264.1" y2="162" stroke="#e8520a" stroke-width="1.6" opacity="0.6"/>
+<circle cx="264.1" cy="162" r="5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.3"><title>VLYNSASFSTFK (HLA-A*03:01): 7.53 nM · rank 0.02% · VaxiJen 0.0249</title></circle>
+<text x="274.1" y="166" class="val" fill="#e8520a">7.53 nM · A*03:01</text>
+<text x="183" y="200" text-anchor="end" class="lig focus">QTLLALHRSYLTPGD</text>
+<line x1="195.0" y1="196" x2="285.6" y2="196" stroke="#a6633c" stroke-width="1.6" opacity="0.6"/>
+<circle cx="285.6" cy="196" r="5" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.3"><title>QTLLALHRSYLTPGD (HLA-DRB1*15:01): 9.87 nM · rank 0.15% · VaxiJen 0.6708</title></circle>
+<text x="295.6" y="200" class="val" fill="#a6633c">9.87 nM · DRB1*15:01</text>
+<text x="183" y="234" text-anchor="end" class="lig focus">INITRFQTLLALHRS</text>
+<line x1="195.0" y1="230" x2="298.1" y2="230" stroke="#a6633c" stroke-width="1.6" opacity="0.6"/>
+<circle cx="298.1" cy="230" r="5" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.3"><title>INITRFQTLLALHRS (HLA-DRB1*15:01): 11.23 nM · rank 0.2% · VaxiJen 0.4118</title></circle>
+<text x="308.1" y="234" class="val" fill="#a6633c">11.23 nM · DRB1*15:01</text>
+</svg></div>
+    <p class="cap">Six lead epitopes selected for construct v3.1 against the 50 nM strong-binder gate · hover a point for IC50, rank and VaxiJen score</p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Peptide</th><th>Class</th><th>HLA allele</th><th>IC50 (nM)</th><th>Rank (%)</th><th>VaxiJen v2.0</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">LPFNDGVYF</td><td>MHC-I</td><td>HLA-B*35:01</td><td class="hi">4.12</td><td>0.02</td><td>0.5593 (antigen)</td></tr>
+          <tr><td class="mono">RLFRKSNLK</td><td>MHC-I</td><td>HLA-A*03:01</td><td class="hi">4.82</td><td>0.01</td><td>−0.2829 (non-antigen)</td></tr>
+          <tr><td class="mono">FPNITNLCPF</td><td>MHC-I</td><td>HLA-B*35:01</td><td class="hi">5.40</td><td>0.02</td><td>1.3964 (antigen)</td></tr>
+          <tr><td class="mono">VLYNSASFSTFK</td><td>MHC-I</td><td>HLA-A*03:01</td><td class="hi">7.53</td><td>0.02</td><td>0.0249 (non-antigen)</td></tr>
+          <tr><td class="mono">QTLLALHRSYLTPGD</td><td>MHC-II</td><td>HLA-DRB1*15:01</td><td>9.87</td><td>0.15</td><td>0.6708 (antigen)</td></tr>
+          <tr><td class="mono">INITRFQTLLALHRS</td><td>MHC-II</td><td>HLA-DRB1*15:01</td><td>11.23</td><td>0.20</td><td>0.4118 (antigen)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Values from results/labops_manifest.json and verified_strong_binders.csv · VaxiJen virus model threshold = 0.40</p>
+    <p>
+      Four of the six lead epitopes pass the 0.40 VaxiJen v2.0 antigenicity threshold on their
+      own. The full 142-residue construct scores 0.2592 overall because the signal peptide,
+      linkers and His6 tag dilute the antigenic segments. AllerTop v2.1 classifies v3.1 as a
+      non-allergen (closest match BCL9L_HUMAN). No toxicity predictor was run.
+    </p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">02</span><h2>Construct design and cleavage redesign</h2></div>
+    <p>
+      The modular construct pairs an N-terminal signal peptide and the RS09 TLR4 agonist
+      (APPHALS) with two MHC-II epitopes, four MHC-I epitopes and a C-terminal His6 tag joined
+      by GPGPG, KKGPGPG, AAY and GGGSPAPAPGS linkers. BioPython ProtParam estimates a
+      molecular weight of 15.1 kDa, a theoretical pI of 10.13, GRAVY −0.147 and an instability
+      index of 42.64. Because of the high pI, HEK293 expression is noted over bacterial hosts.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 185" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Linear map of v3.1 142 amino acid multi-epitope vaccine construct">
+<rect x="24" y="14" width="12" height="10" fill="#f0ede8" fill-opacity="0.24" stroke="#f0ede8" stroke-width="1"/>
+<text x="42" y="23" class="ax">RS09 ADJUVANT</text>
+<rect x="172" y="14" width="12" height="10" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1"/>
+<text x="190" y="23" class="ax">MHC-II (CD4+)</text>
+<rect x="318" y="14" width="12" height="10" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1"/>
+<text x="336" y="23" class="ax">MHC-I (CD8+)</text>
+<rect x="458" y="14" width="12" height="10" fill="#c8c4bc" fill-opacity="0.10" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1"/>
+<text x="476" y="23" class="ax">SIGNAL / LINKERS / HIS6</text>
+<rect x="24.0" y="68" width="88.8" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.14" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>Signal peptide · residues 1–18 (18 aa)</title></rect>
+<text x="68.4" y="91" text-anchor="middle" style="font-size:9.5px;fill:#aeaaa2">SIG</text>
+<rect x="114.3" y="68" width="18.6" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>GGGS · residues 19–22 (4 aa)</title></rect>
+<rect x="134.3" y="68" width="33.6" height="38" rx="2" fill="#f0ede8" fill-opacity="0.24" stroke="#f0ede8" stroke-opacity="0.85" stroke-width="1"><title>RS09 (TLR4) · residues 23–29 (7 aa)</title></rect>
+<text x="151.1" y="91" text-anchor="middle" style="font-size:8.5px;fill:#f0ede8">RS09</text>
+<rect x="169.4" y="68" width="23.6" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>GPGPG · residues 30–34 (5 aa)</title></rect>
+<rect x="194.5" y="68" width="73.7" height="38" rx="2" fill="#a6633c" fill-opacity="0.3" stroke="#a6633c" stroke-opacity="0.85" stroke-width="1"><title>QTLLALHRSYLTPGD · residues 35–49 (15 aa)</title></rect>
+<text x="231.3" y="91" text-anchor="middle" style="font-size:9.5px;fill:#f0ede8">MHC-II 1</text>
+<rect x="269.7" y="68" width="23.6" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>GPGPG · residues 50–54 (5 aa)</title></rect>
+<rect x="294.8" y="68" width="73.7" height="38" rx="2" fill="#a6633c" fill-opacity="0.3" stroke="#a6633c" stroke-opacity="0.85" stroke-width="1"><title>INITRFQTLLALHRS · residues 55–69 (15 aa)</title></rect>
+<text x="331.6" y="91" text-anchor="middle" style="font-size:9.5px;fill:#f0ede8">MHC-II 2</text>
+<rect x="370.0" y="68" width="33.6" height="38" rx="2" fill="#f0ede8" fill-opacity="0.14" stroke="#f0ede8" stroke-opacity="0.4" stroke-width="1"><title>KKGPGPG · residues 70–76 (7 aa)</title></rect>
+<text x="386.8" y="91" text-anchor="middle" style="font-size:8.5px;fill:#f0ede8">KK*</text>
+<rect x="405.1" y="68" width="43.6" height="38" rx="2" fill="#e8520a" fill-opacity="0.3" stroke="#e8520a" stroke-opacity="0.85" stroke-width="1"><title>LPFNDGVYF · residues 77–85 (9 aa)</title></rect>
+<text x="426.9" y="91" text-anchor="middle" style="font-size:8.5px;fill:#f0ede8">I-1</text>
+<rect x="450.2" y="68" width="13.5" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>AAY · residues 86–88 (3 aa)</title></rect>
+<rect x="465.2" y="68" width="43.6" height="38" rx="2" fill="#e8520a" fill-opacity="0.3" stroke="#e8520a" stroke-opacity="0.85" stroke-width="1"><title>RLFRKSNLK · residues 89–97 (9 aa)</title></rect>
+<text x="487.1" y="91" text-anchor="middle" style="font-size:8.5px;fill:#f0ede8">I-2</text>
+<rect x="510.4" y="68" width="13.5" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>AAY · residues 98–100 (3 aa)</title></rect>
+<rect x="525.4" y="68" width="48.6" height="38" rx="2" fill="#e8520a" fill-opacity="0.3" stroke="#e8520a" stroke-opacity="0.85" stroke-width="1"><title>FPNITNLCPF · residues 101–110 (10 aa)</title></rect>
+<text x="549.7" y="91" text-anchor="middle" style="font-size:9.5px;fill:#f0ede8">I-3</text>
+<rect x="575.5" y="68" width="13.5" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.06" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>AAY · residues 111–113 (3 aa)</title></rect>
+<rect x="590.6" y="68" width="58.7" height="38" rx="2" fill="#e8520a" fill-opacity="0.3" stroke="#e8520a" stroke-opacity="0.85" stroke-width="1"><title>VLYNSASFSTFK · residues 114–125 (12 aa)</title></rect>
+<text x="619.9" y="91" text-anchor="middle" style="font-size:9.5px;fill:#f0ede8">I-4</text>
+<rect x="650.8" y="68" width="53.7" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.08" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>GGGSPAPAPGS · residues 126–136 (11 aa)</title></rect>
+<text x="677.6" y="91" text-anchor="middle" style="font-size:9.5px;fill:#aeaaa2">LINK</text>
+<rect x="705.9" y="68" width="28.6" height="38" rx="2" fill="#c8c4bc" fill-opacity="0.18" stroke="#c8c4bc" stroke-opacity="0.4" stroke-width="1"><title>His6 · residues 137–142 (6 aa)</title></rect>
+<text x="720.2" y="91" text-anchor="middle" style="font-size:8.5px;fill:#aeaaa2">H6</text>
+<line x1="385.0" y1="50" x2="385.0" y2="68" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="385.0" y="45" text-anchor="middle" style="font-size:9px;fill:#e8520a">V3.1: −KK (77–78)</text>
+<line x1="24.0" y1="106" x2="24.0" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="24.0" y="126" text-anchor="start" class="ax">1</text>
+<line x1="119.3" y1="106" x2="119.3" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="119.3" y="126" text-anchor="middle" class="ax">20</text>
+<line x1="219.5" y1="106" x2="219.5" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="219.5" y="126" text-anchor="middle" class="ax">40</text>
+<line x1="319.8" y1="106" x2="319.8" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="319.8" y="126" text-anchor="middle" class="ax">60</text>
+<line x1="420.1" y1="106" x2="420.1" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="420.1" y="126" text-anchor="middle" class="ax">80</text>
+<line x1="520.4" y1="106" x2="520.4" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="520.4" y="126" text-anchor="middle" class="ax">100</text>
+<line x1="620.7" y1="106" x2="620.7" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="620.7" y="126" text-anchor="middle" class="ax">120</text>
+<line x1="731.0" y1="106" x2="731.0" y2="112" stroke="#948f87" stroke-width="1"/>
+<text x="731.0" y="126" text-anchor="end" class="ax">142</text>
+<text x="380.0" y="166" text-anchor="middle" class="ax">V3.1 AMINO ACID POSITION (142 AA · 15.1 KDA · pI 10.13 · GRAVY −0.147)</text>
+</svg></div>
+    <p class="cap">Linear domain layout of v3.1 (142 aa) · hover any segment for exact residue coordinates</p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Construct</th><th>Length (aa)</th><th>MW (kDa)</th><th>pI</th><th>GRAVY</th><th>Instability</th><th>NetChop gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>v1_standard</td><td>171</td><td>15.0</td><td>9.90</td><td>0.009</td><td>46.23</td><td>Not run</td></tr>
+          <tr><td>v2_alternating</td><td>172</td><td>15.1</td><td>9.70</td><td>0.072</td><td>41.04</td><td>Not run</td></tr>
+          <tr><td>v3_optimized</td><td>144</td><td>15.3</td><td>10.22</td><td>−0.199</td><td>41.01</td><td>Blocked</td></tr>
+          <tr><td>v3.1 (single KK)</td><td class="hi">142</td><td class="hi">15.1</td><td class="hi">10.13</td><td class="hi">−0.147</td><td class="hi">42.64</td><td class="hi">Cleared (edit)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Physicochemical values computed uniformly with BioPython ProtParam (results/solubility_prescreen.json); lengths and MW from README.md and ARTICLE_Multi_Epitope_Vaccine_Design.md</p>
+    <p>
+      NetChop 3.1 (C-term 3.0 model) flagged the double-dibasic junction KKGPGPGKK at
+      residues 70 to 78 of v3_optimized: K70 (0.947), K71 (0.788), K77 (0.948) and K78 (0.799)
+      all exceeded the 0.70 redesign gate, with an adjacent LPFNDGVYF N-terminal score of
+      0.815. Removing the trailing KK pair (residues 77 to 78) produced v3.1, though v3.1
+      itself was not resubmitted to NetChop after the edit.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="NetChop 3.1 per-residue proteasomal cleavage probability across v3_optimized showing the KK-GPGPG-KK junction">
+<rect x="381.8" y="42" width="42.8" height="182" fill="#e8520a" fill-opacity="0.14"/>
+<text x="403.1" y="34" text-anchor="middle" style="font-size:9px;fill:#e8520a">KK-GPGPG-KK (70–78)</text>
+<line x1="54" y1="18" x2="74" y2="18" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="80" y="22" class="ax">0.7 GATE</text>
+<line x1="168" y1="18" x2="188" y2="18" stroke="#c8c4bc" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="194" y="22" class="ax">0.5 THRESHOLD</text>
+<line x1="54" y1="224.0" x2="738" y2="224.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="46" y="228.0" text-anchor="end" class="ax">0</text>
+<line x1="54" y1="178.5" x2="738" y2="178.5" stroke="rgba(200,196,188,0.07)"/>
+<text x="46" y="182.5" text-anchor="end" class="ax">0.25</text>
+<line x1="54" y1="133.0" x2="738" y2="133.0" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="46" y="137.0" text-anchor="end" class="ax">0.5</text>
+<line x1="54" y1="96.6" x2="738" y2="96.6" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/>
+<text x="46" y="100.6" text-anchor="end" class="ax">0.7</text>
+<line x1="54" y1="42.0" x2="738" y2="42.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="46" y="46.0" text-anchor="end" class="ax">1</text>
+<rect x="54.3" y="118.6" width="4.0" height="105.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 1 (M): 0.579</title></rect>
+<rect x="59.0" y="147.8" width="4.0" height="76.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 2 (K): 0.419</title></rect>
+<rect x="63.8" y="88.8" width="4.0" height="135.2" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 3 (K): 0.743</title></rect>
+<rect x="68.5" y="89.3" width="4.0" height="134.7" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 4 (L): 0.740</title></rect>
+<rect x="73.3" y="191.2" width="4.0" height="32.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 5 (L): 0.180</title></rect>
+<rect x="78.0" y="186.5" width="4.0" height="37.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 6 (F): 0.206</title></rect>
+<rect x="82.8" y="219.0" width="4.0" height="5.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 7 (A): 0.028</title></rect>
+<rect x="87.5" y="197.1" width="4.0" height="26.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 8 (I): 0.148</title></rect>
+<rect x="92.3" y="218.7" width="4.0" height="5.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 9 (P): 0.029</title></rect>
+<rect x="97.0" y="107.7" width="4.0" height="116.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 10 (L): 0.639</title></rect>
+<rect x="101.8" y="89.6" width="4.0" height="134.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 11 (V): 0.738</title></rect>
+<rect x="106.5" y="54.9" width="4.0" height="169.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 12 (V): 0.929</title></rect>
+<rect x="111.3" y="197.4" width="4.0" height="26.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 13 (P): 0.146</title></rect>
+<rect x="116.0" y="50.1" width="4.0" height="173.9" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 14 (F): 0.955</title></rect>
+<rect x="120.8" y="46.2" width="4.0" height="177.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 15 (Y): 0.977</title></rect>
+<rect x="125.5" y="85.9" width="4.0" height="138.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 16 (S): 0.759</title></rect>
+<rect x="130.3" y="52.6" width="4.0" height="171.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 17 (H): 0.942</title></rect>
+<rect x="135.1" y="149.4" width="4.0" height="74.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 18 (S): 0.410</title></rect>
+<rect x="139.8" y="86.9" width="4.0" height="137.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 19 (G): 0.753</title></rect>
+<rect x="144.6" y="139.8" width="4.0" height="84.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 20 (G): 0.463</title></rect>
+<rect x="149.3" y="203.6" width="4.0" height="20.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 21 (G): 0.112</title></rect>
+<rect x="154.1" y="218.4" width="4.0" height="5.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 22 (S): 0.031</title></rect>
+<rect x="158.8" y="142.2" width="4.0" height="81.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 23 (A): 0.450</title></rect>
+<rect x="163.6" y="208.2" width="4.0" height="15.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 24 (P): 0.087</title></rect>
+<rect x="168.3" y="118.4" width="4.0" height="105.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 25 (P): 0.580</title></rect>
+<rect x="173.1" y="143.8" width="4.0" height="80.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 26 (H): 0.441</title></rect>
+<rect x="177.8" y="134.5" width="4.0" height="89.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 27 (A): 0.492</title></rect>
+<rect x="182.6" y="47.0" width="4.0" height="177.0" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 28 (L): 0.973</title></rect>
+<rect x="187.3" y="172.3" width="4.0" height="51.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 29 (S): 0.284</title></rect>
+<rect x="192.1" y="193.8" width="4.0" height="30.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 30 (G): 0.166</title></rect>
+<rect x="196.8" y="205.8" width="4.0" height="18.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 31 (P): 0.100</title></rect>
+<rect x="201.6" y="214.1" width="4.0" height="9.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 32 (G): 0.054</title></rect>
+<rect x="206.3" y="219.8" width="4.0" height="4.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 33 (P): 0.023</title></rect>
+<rect x="211.1" y="215.0" width="4.0" height="9.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 34 (G): 0.050</title></rect>
+<rect x="215.8" y="209.6" width="4.0" height="14.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 35 (Q): 0.079</title></rect>
+<rect x="220.6" y="208.7" width="4.0" height="15.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 36 (T): 0.084</title></rect>
+<rect x="225.3" y="47.2" width="4.0" height="176.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 37 (L): 0.971</title></rect>
+<rect x="230.1" y="46.8" width="4.0" height="177.2" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 38 (L): 0.973</title></rect>
+<rect x="234.8" y="107.2" width="4.0" height="116.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 39 (A): 0.642</title></rect>
+<rect x="239.6" y="46.9" width="4.0" height="177.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 40 (L): 0.973</title></rect>
+<rect x="244.3" y="211.7" width="4.0" height="12.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 41 (H): 0.068</title></rect>
+<rect x="249.1" y="120.5" width="4.0" height="103.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 42 (R): 0.569</title></rect>
+<rect x="253.8" y="146.2" width="4.0" height="77.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 43 (S): 0.427</title></rect>
+<rect x="258.6" y="46.3" width="4.0" height="177.7" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 44 (Y): 0.976</title></rect>
+<rect x="263.3" y="47.6" width="4.0" height="176.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 45 (L): 0.969</title></rect>
+<rect x="268.1" y="182.0" width="4.0" height="42.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 46 (T): 0.231</title></rect>
+<rect x="272.8" y="129.1" width="4.0" height="94.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 47 (P): 0.521</title></rect>
+<rect x="277.6" y="178.5" width="4.0" height="45.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 48 (G): 0.250</title></rect>
+<rect x="282.3" y="216.3" width="4.0" height="7.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 49 (D): 0.043</title></rect>
+<rect x="287.1" y="218.1" width="4.0" height="5.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 50 (G): 0.033</title></rect>
+<rect x="291.8" y="219.4" width="4.0" height="4.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 51 (P): 0.025</title></rect>
+<rect x="296.6" y="218.9" width="4.0" height="5.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 52 (G): 0.028</title></rect>
+<rect x="301.3" y="219.8" width="4.0" height="4.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 53 (P): 0.023</title></rect>
+<rect x="306.1" y="209.4" width="4.0" height="14.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 54 (G): 0.080</title></rect>
+<rect x="310.8" y="127.6" width="4.0" height="96.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 55 (I): 0.529</title></rect>
+<rect x="315.6" y="218.9" width="4.0" height="5.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 56 (N): 0.028</title></rect>
+<rect x="320.3" y="122.9" width="4.0" height="101.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 57 (I): 0.556</title></rect>
+<rect x="325.1" y="114.4" width="4.0" height="109.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 58 (T): 0.602</title></rect>
+<rect x="329.8" y="84.8" width="4.0" height="139.2" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 59 (R): 0.765</title></rect>
+<rect x="334.6" y="51.3" width="4.0" height="172.7" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 60 (F): 0.949</title></rect>
+<rect x="339.3" y="219.3" width="4.0" height="4.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 61 (Q): 0.026</title></rect>
+<rect x="344.1" y="215.2" width="4.0" height="8.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 62 (T): 0.048</title></rect>
+<rect x="348.8" y="55.2" width="4.0" height="168.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 63 (L): 0.928</title></rect>
+<rect x="353.6" y="48.6" width="4.0" height="175.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 64 (L): 0.964</title></rect>
+<rect x="358.3" y="75.4" width="4.0" height="148.6" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 65 (A): 0.816</title></rect>
+<rect x="363.1" y="46.0" width="4.0" height="178.0" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 66 (L): 0.978</title></rect>
+<rect x="367.8" y="123.2" width="4.0" height="100.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 67 (H): 0.554</title></rect>
+<rect x="372.6" y="87.6" width="4.0" height="136.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 68 (R): 0.749</title></rect>
+<rect x="377.3" y="171.0" width="4.0" height="53.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 69 (S): 0.291</title></rect>
+<rect x="382.1" y="51.6" width="4.0" height="172.4" fill="#e8520a" fill-opacity="0.95"><title>Pos 70 (K): 0.947</title></rect>
+<rect x="386.8" y="80.5" width="4.0" height="143.5" fill="#e8520a" fill-opacity="0.95"><title>Pos 71 (K): 0.788</title></rect>
+<rect x="391.6" y="211.8" width="4.0" height="12.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 72 (G): 0.067</title></rect>
+<rect x="396.3" y="219.1" width="4.0" height="4.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 73 (P): 0.027</title></rect>
+<rect x="401.1" y="219.3" width="4.0" height="4.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 74 (G): 0.026</title></rect>
+<rect x="405.8" y="216.6" width="4.0" height="7.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 75 (P): 0.041</title></rect>
+<rect x="410.6" y="213.9" width="4.0" height="10.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 76 (G): 0.056</title></rect>
+<rect x="415.3" y="51.5" width="4.0" height="172.5" fill="#e8520a" fill-opacity="0.95"><title>Pos 77 (K): 0.948</title></rect>
+<rect x="420.1" y="78.7" width="4.0" height="145.3" fill="#e8520a" fill-opacity="0.95"><title>Pos 78 (K): 0.799</title></rect>
+<rect x="424.8" y="75.7" width="4.0" height="148.3" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 79 (L): 0.815</title></rect>
+<rect x="429.6" y="205.1" width="4.0" height="18.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 80 (P): 0.104</title></rect>
+<rect x="434.3" y="192.9" width="4.0" height="31.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 81 (F): 0.171</title></rect>
+<rect x="439.1" y="218.5" width="4.0" height="5.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 82 (N): 0.030</title></rect>
+<rect x="443.8" y="219.9" width="4.0" height="4.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 83 (D): 0.023</title></rect>
+<rect x="448.6" y="219.4" width="4.0" height="4.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 84 (G): 0.025</title></rect>
+<rect x="453.3" y="196.1" width="4.0" height="27.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 85 (V): 0.153</title></rect>
+<rect x="458.1" y="49.8" width="4.0" height="174.2" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 86 (Y): 0.957</title></rect>
+<rect x="462.8" y="59.4" width="4.0" height="164.6" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 87 (F): 0.905</title></rect>
+<rect x="467.6" y="133.6" width="4.0" height="90.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 88 (A): 0.497</title></rect>
+<rect x="472.3" y="201.5" width="4.0" height="22.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 89 (A): 0.124</title></rect>
+<rect x="477.1" y="52.8" width="4.0" height="171.2" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 90 (Y): 0.941</title></rect>
+<rect x="481.8" y="213.5" width="4.0" height="10.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 91 (R): 0.058</title></rect>
+<rect x="486.6" y="47.1" width="4.0" height="176.9" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 92 (L): 0.972</title></rect>
+<rect x="491.3" y="92.7" width="4.0" height="131.3" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 93 (F): 0.721</title></rect>
+<rect x="496.1" y="206.8" width="4.0" height="17.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 94 (R): 0.094</title></rect>
+<rect x="500.8" y="203.3" width="4.0" height="20.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 95 (K): 0.114</title></rect>
+<rect x="505.6" y="214.4" width="4.0" height="9.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 96 (S): 0.053</title></rect>
+<rect x="510.3" y="219.0" width="4.0" height="5.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 97 (N): 0.028</title></rect>
+<rect x="515.0" y="50.3" width="4.0" height="173.7" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 98 (L): 0.954</title></rect>
+<rect x="519.8" y="56.2" width="4.0" height="167.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 99 (K): 0.922</title></rect>
+<rect x="524.5" y="158.4" width="4.0" height="65.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 100 (A): 0.360</title></rect>
+<rect x="529.3" y="197.7" width="4.0" height="26.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 101 (A): 0.144</title></rect>
+<rect x="534.0" y="165.3" width="4.0" height="58.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 102 (Y): 0.323</title></rect>
+<rect x="538.8" y="179.3" width="4.0" height="44.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 103 (F): 0.246</title></rect>
+<rect x="543.5" y="219.4" width="4.0" height="4.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 104 (P): 0.025</title></rect>
+<rect x="548.3" y="218.4" width="4.0" height="5.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 105 (N): 0.031</title></rect>
+<rect x="553.0" y="205.9" width="4.0" height="18.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 106 (I): 0.100</title></rect>
+<rect x="557.8" y="205.3" width="4.0" height="18.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 107 (T): 0.103</title></rect>
+<rect x="562.5" y="207.3" width="4.0" height="16.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 108 (N): 0.092</title></rect>
+<rect x="567.3" y="47.1" width="4.0" height="176.9" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 109 (L): 0.972</title></rect>
+<rect x="572.0" y="218.9" width="4.0" height="5.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 110 (C): 0.028</title></rect>
+<rect x="576.8" y="215.5" width="4.0" height="8.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 111 (P): 0.047</title></rect>
+<rect x="581.5" y="202.6" width="4.0" height="21.4" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 112 (F): 0.118</title></rect>
+<rect x="586.3" y="217.2" width="4.0" height="6.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 113 (A): 0.037</title></rect>
+<rect x="591.0" y="207.2" width="4.0" height="16.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 114 (A): 0.092</title></rect>
+<rect x="595.8" y="106.1" width="4.0" height="117.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 115 (Y): 0.648</title></rect>
+<rect x="600.5" y="87.2" width="4.0" height="136.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 116 (V): 0.752</title></rect>
+<rect x="605.3" y="105.1" width="4.0" height="118.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 117 (L): 0.653</title></rect>
+<rect x="610.0" y="46.2" width="4.0" height="177.8" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 118 (Y): 0.977</title></rect>
+<rect x="614.8" y="218.4" width="4.0" height="5.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 119 (N): 0.031</title></rect>
+<rect x="619.5" y="219.3" width="4.0" height="4.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 120 (S): 0.026</title></rect>
+<rect x="624.3" y="81.5" width="4.0" height="142.5" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 121 (A): 0.783</title></rect>
+<rect x="629.0" y="192.8" width="4.0" height="31.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 122 (S): 0.171</title></rect>
+<rect x="633.8" y="48.6" width="4.0" height="175.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 123 (F): 0.964</title></rect>
+<rect x="638.5" y="194.4" width="4.0" height="29.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 124 (S): 0.163</title></rect>
+<rect x="643.3" y="129.5" width="4.0" height="94.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 125 (T): 0.519</title></rect>
+<rect x="648.0" y="49.7" width="4.0" height="174.3" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 126 (F): 0.957</title></rect>
+<rect x="652.8" y="58.9" width="4.0" height="165.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 127 (K): 0.907</title></rect>
+<rect x="657.5" y="97.9" width="4.0" height="126.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 128 (G): 0.693</title></rect>
+<rect x="662.3" y="197.2" width="4.0" height="26.8" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 129 (G): 0.147</title></rect>
+<rect x="667.0" y="206.7" width="4.0" height="17.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 130 (G): 0.095</title></rect>
+<rect x="671.8" y="219.3" width="4.0" height="4.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 131 (S): 0.026</title></rect>
+<rect x="676.5" y="142.5" width="4.0" height="81.5" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 132 (P): 0.448</title></rect>
+<rect x="681.3" y="137.0" width="4.0" height="87.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 133 (A): 0.478</title></rect>
+<rect x="686.0" y="214.9" width="4.0" height="9.1" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 134 (P): 0.050</title></rect>
+<rect x="690.8" y="154.7" width="4.0" height="69.3" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 135 (A): 0.381</title></rect>
+<rect x="695.5" y="217.3" width="4.0" height="6.7" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 136 (P): 0.037</title></rect>
+<rect x="700.3" y="188.8" width="4.0" height="35.2" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 137 (G): 0.193</title></rect>
+<rect x="705.0" y="212.4" width="4.0" height="11.6" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 138 (S): 0.064</title></rect>
+<rect x="709.8" y="83.9" width="4.0" height="140.1" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 139 (H): 0.770</title></rect>
+<rect x="714.5" y="118.1" width="4.0" height="105.9" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 140 (H): 0.582</title></rect>
+<rect x="719.3" y="49.6" width="4.0" height="174.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 141 (H): 0.958</title></rect>
+<rect x="724.0" y="71.7" width="4.0" height="152.3" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 142 (H): 0.837</title></rect>
+<rect x="728.8" y="63.6" width="4.0" height="160.4" fill="#c8c4bc" fill-opacity="0.62"><title>Pos 143 (H): 0.881</title></rect>
+<rect x="733.5" y="139.0" width="4.0" height="85.0" fill="#c8c4bc" fill-opacity="0.26"><title>Pos 144 (H): 0.467</title></rect>
+<text x="56.4" y="241" text-anchor="middle" class="ax">1</text>
+<text x="146.6" y="241" text-anchor="middle" class="ax">20</text>
+<text x="241.6" y="241" text-anchor="middle" class="ax">40</text>
+<text x="336.6" y="241" text-anchor="middle" class="ax">60</text>
+<text x="431.6" y="241" text-anchor="middle" class="ax">80</text>
+<text x="526.6" y="241" text-anchor="middle" class="ax">100</text>
+<text x="621.6" y="241" text-anchor="middle" class="ax">120</text>
+<text x="735.6" y="241" text-anchor="middle" class="ax">144</text>
+<text x="396.0" y="260" text-anchor="middle" class="ax">RESIDUE POSITION (V3_OPTIMIZED · 144 AA)</text>
+<text class="ax" transform="translate(16,133.0) rotate(-90)" text-anchor="middle">CLEAVAGE PROB.</text>
+</svg></div>
+    <p class="cap">Per-residue NetChop 3.1 C-term 3.0 cleavage probability across v3_optimized (144 aa) · hover a bar for residue and score</p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">03</span><h2>Structure and backbone confidence</h2></div>
+    <p>
+      ColabFold v1.6.1 (alphafold2_ptm, MMseqs2 MSA depth of 3 sequences, 3 recycles) returned
+      mean pLDDT 36.4 and pTM 0.261 on rank 1 of v3_optimized (max PAE 30.83 Å). That result
+      is expected for an engineered multi-epitope chimera with no natural evolutionary
+      homologs, so the AlphaFold2 fold is treated as inconclusive rather than a structural
+      failure. Running RFdiffusion partial diffusion (16 designs) shifted the question from
+      homology folding to local backbone viability: all five evaluated epitopes scored above
+      the 0.70 viability line, with an overall mean confidence of 0.938 (minimum 0.84).
+    </p>
+    <figure class="fig">
+      <img src="v3_af2.jpg" width="1000" height="1000" loading="lazy"
+           alt="AlphaFold2 rank-1 ribbon model of v3_optimized on a dark background with RS09 in cream, MHC-II epitopes in bronze, MHC-I epitopes in orange, and the removed trailing KK residues in red spheres" />
+      <img src="v3_rfdiff.jpg" width="1000" height="1000" loading="lazy"
+           alt="RFdiffusion partial-diffusion backbone of v3_optimized on a dark background with the same domain coloring showing helical packing across the epitopes" />
+    </figure>
+    <p class="cap">Left: AlphaFold2 rank-1 model (pLDDT 36.4, pTM 0.261) · Right: RFdiffusion best backbone · RS09 (cream), MHC-II (bronze), MHC-I (orange), linkers/signal/His6 (charcoal), v3 K77–K78 spheres (red) · PyMOL</p>
+    <div class="scroller"><svg viewBox="0 0 760 275" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="AlphaFold2 rank-1 per-residue pLDDT compared with RFdiffusion backbone confidence across 16 designs">
+<text x="218" y="24" text-anchor="middle" class="ax" style="fill:#f0ede8">ALPHAFOLD2 pLDDT (RANK 1 · MEAN 36.4)</text>
+<text x="589" y="24" text-anchor="middle" class="ax" style="fill:#f0ede8">RFDIFFUSION CONFIDENCE (N = 16)</text>
+<line x1="52" y1="226.0" x2="385" y2="226.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="44" y="230.0" text-anchor="end" class="ax">0</text>
+<line x1="52" y1="181.0" x2="385" y2="181.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="44" y="185.0" text-anchor="end" class="ax">25</text>
+<line x1="52" y1="136.0" x2="385" y2="136.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="44" y="140.0" text-anchor="end" class="ax">50</text>
+<line x1="52" y1="100.0" x2="385" y2="100.0" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+<text x="44" y="104.0" text-anchor="end" class="ax">70</text>
+<line x1="52" y1="46.0" x2="385" y2="46.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="44" y="50.0" text-anchor="end" class="ax">100</text>
+<polyline points="52.0,174.5 54.3,180.3 56.7,176.6 59.0,180.4 61.3,177.9 63.6,178.2 66.0,179.3 68.3,176.4 70.6,173.0 73.0,173.2 75.3,176.2 77.6,175.6 79.9,171.6 82.3,173.9 84.6,172.0 86.9,177.1 89.3,167.8 91.6,172.1 93.9,175.2 96.2,177.8 98.6,177.6 100.9,176.4 103.2,174.0 105.6,173.7 107.9,175.5 110.2,175.5 112.5,177.1 114.9,176.0 117.2,176.8 119.5,171.8 121.9,173.2 124.2,175.5 126.5,170.7 128.8,175.0 131.2,175.3 133.5,165.0 135.8,167.8 138.2,167.8 140.5,171.1 142.8,167.1 145.1,164.6 147.5,170.7 149.8,168.1 152.1,164.9 154.5,170.4 156.8,173.0 159.1,175.2 161.4,173.9 163.8,172.8 166.1,175.8 168.4,165.4 170.8,172.4 173.1,165.2 175.4,167.6 177.7,160.0 180.1,152.3 182.4,152.7 184.7,145.6 187.1,142.8 189.4,138.1 191.7,139.6 194.0,133.7 196.4,134.3 198.7,132.3 201.0,134.5 203.4,138.5 205.7,131.2 208.0,139.2 210.3,139.3 212.7,140.7 215.0,145.7 217.3,140.6 219.7,141.5 222.0,147.1 224.3,160.6 226.7,152.2 229.0,150.1 231.3,145.7 233.6,137.6 236.0,149.1 238.3,156.0 240.6,142.4 243.0,141.1 245.3,144.5 247.6,139.9 249.9,134.3 252.3,135.4 254.6,135.8 256.9,133.9 259.3,132.5 261.6,134.0 263.9,138.8 266.2,138.4 268.6,139.8 270.9,142.5 273.2,159.0 275.6,153.4 277.9,154.5 280.2,162.9 282.5,164.1 284.9,165.8 287.2,163.2 289.5,165.9 291.9,169.5 294.2,167.6 296.5,172.2 298.8,166.5 301.2,163.7 303.5,161.1 305.8,151.4 308.2,156.3 310.5,157.5 312.8,150.9 315.1,159.0 317.5,158.4 319.8,156.5 322.1,160.5 324.5,160.8 326.8,158.8 329.1,165.8 331.4,163.7 333.8,167.8 336.1,172.4 338.4,173.6 340.8,175.9 343.1,173.3 345.4,175.7 347.7,176.8 350.1,179.9 352.4,179.6 354.7,174.6 357.1,158.7 359.4,166.0 361.7,159.1 364.0,159.2 366.4,166.8 368.7,167.4 371.0,157.0 373.4,146.0 375.7,145.0 378.0,126.7 380.3,138.8 382.7,161.7 385.0,150.1" fill="none" stroke="#c8c4bc" stroke-width="1.6"/>
+<text x="52.0" y="243" text-anchor="middle" class="ax">1</text>
+<text x="142.8" y="243" text-anchor="middle" class="ax">40</text>
+<text x="236.0" y="243" text-anchor="middle" class="ax">80</text>
+<text x="329.1" y="243" text-anchor="middle" class="ax">120</text>
+<text x="385.0" y="243" text-anchor="middle" class="ax">144</text>
+<text x="218.5" y="262" text-anchor="middle" class="ax">RESIDUE (V3_OPTIMIZED)</text>
+<text class="ax" transform="translate(15,136.0) rotate(-90)" text-anchor="middle">pLDDT</text>
+<line x1="442" y1="196.0" x2="738" y2="196.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="434" y="200.0" text-anchor="end" class="ax">0.5</text>
+<line x1="442" y1="136.0" x2="738" y2="136.0" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+<text x="434" y="140.0" text-anchor="end" class="ax">0.7</text>
+<line x1="442" y1="91.0" x2="738" y2="91.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="434" y="95.0" text-anchor="end" class="ax">0.85</text>
+<line x1="442" y1="46.0" x2="738" y2="46.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="434" y="50.0" text-anchor="end" class="ax">1</text>
+<line x1="471.6" y1="69.2" x2="471.6" y2="59.8" stroke="#a6633c" stroke-width="1.4" opacity="0.5"/>
+<circle cx="471.6" cy="60.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.953</title></circle>
+<circle cx="471.6" cy="61.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.950</title></circle>
+<circle cx="471.6" cy="66.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.933</title></circle>
+<circle cx="471.6" cy="68.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.926</title></circle>
+<circle cx="471.6" cy="61.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.947</title></circle>
+<circle cx="471.6" cy="63.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.943</title></circle>
+<circle cx="471.6" cy="61.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.950</title></circle>
+<circle cx="471.6" cy="63.4" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.942</title></circle>
+<circle cx="471.6" cy="59.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.954</title></circle>
+<circle cx="471.6" cy="66.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.933</title></circle>
+<circle cx="471.6" cy="66.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.933</title></circle>
+<circle cx="471.6" cy="60.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.953</title></circle>
+<circle cx="471.6" cy="67.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.927</title></circle>
+<circle cx="471.6" cy="63.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.943</title></circle>
+<circle cx="471.6" cy="69.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.923</title></circle>
+<circle cx="471.6" cy="63.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>QTLLALHRSYLTPGD: 0.941</title></circle>
+<text x="471.6" y="49.8" text-anchor="middle" style="font-size:10px;fill:#a6633c;font-family:var(--serif)">0.941</text>
+<text x="471.6" y="243" text-anchor="middle" class="ax">MHC-II 1</text>
+<line x1="530.8" y1="66.8" x2="530.8" y2="56.6" stroke="#a6633c" stroke-width="1.4" opacity="0.5"/>
+<circle cx="530.8" cy="64.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.939</title></circle>
+<circle cx="530.8" cy="62.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.945</title></circle>
+<circle cx="530.8" cy="64.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.938</title></circle>
+<circle cx="530.8" cy="63.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.941</title></circle>
+<circle cx="530.8" cy="64.4" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.939</title></circle>
+<circle cx="530.8" cy="56.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.965</title></circle>
+<circle cx="530.8" cy="65.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.937</title></circle>
+<circle cx="530.8" cy="64.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.939</title></circle>
+<circle cx="530.8" cy="63.4" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.942</title></circle>
+<circle cx="530.8" cy="66.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.931</title></circle>
+<circle cx="530.8" cy="63.6" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.941</title></circle>
+<circle cx="530.8" cy="65.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.936</title></circle>
+<circle cx="530.8" cy="64.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.937</title></circle>
+<circle cx="530.8" cy="62.2" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.946</title></circle>
+<circle cx="530.8" cy="63.8" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.941</title></circle>
+<circle cx="530.8" cy="64.0" r="2.8" fill="#a6633c" fill-opacity="0.32" stroke="#a6633c" stroke-width="0.9"><title>INITRFQTLLALHRS: 0.940</title></circle>
+<text x="530.8" y="46.6" text-anchor="middle" style="font-size:10px;fill:#a6633c;font-family:var(--serif)">0.941</text>
+<text x="530.8" y="243" text-anchor="middle" class="ax">MHC-II 2</text>
+<line x1="590.0" y1="68.0" x2="590.0" y2="62.3" stroke="#e8520a" stroke-width="1.4" opacity="0.5"/>
+<circle cx="590.0" cy="68.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.927</title></circle>
+<circle cx="590.0" cy="62.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.946</title></circle>
+<circle cx="590.0" cy="66.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.933</title></circle>
+<circle cx="590.0" cy="65.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.937</title></circle>
+<circle cx="590.0" cy="63.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.943</title></circle>
+<circle cx="590.0" cy="66.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.931</title></circle>
+<circle cx="590.0" cy="66.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.931</title></circle>
+<circle cx="590.0" cy="65.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.934</title></circle>
+<circle cx="590.0" cy="64.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.939</title></circle>
+<circle cx="590.0" cy="65.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.937</title></circle>
+<circle cx="590.0" cy="65.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.934</title></circle>
+<circle cx="590.0" cy="65.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.934</title></circle>
+<circle cx="590.0" cy="63.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.942</title></circle>
+<circle cx="590.0" cy="64.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.938</title></circle>
+<circle cx="590.0" cy="64.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.940</title></circle>
+<circle cx="590.0" cy="65.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>LPFNDGVYF: 0.937</title></circle>
+<text x="590.0" y="52.3" text-anchor="middle" style="font-size:10px;fill:#e8520a;font-family:var(--serif)">0.936</text>
+<text x="590.0" y="243" text-anchor="middle" class="ax">MHC-I 1</text>
+<line x1="649.2" y1="68.0" x2="649.2" y2="58.3" stroke="#e8520a" stroke-width="1.4" opacity="0.5"/>
+<circle cx="649.2" cy="60.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.953</title></circle>
+<circle cx="649.2" cy="63.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.941</title></circle>
+<circle cx="649.2" cy="58.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.959</title></circle>
+<circle cx="649.2" cy="68.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.927</title></circle>
+<circle cx="649.2" cy="64.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.939</title></circle>
+<circle cx="649.2" cy="62.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.947</title></circle>
+<circle cx="649.2" cy="59.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.956</title></circle>
+<circle cx="649.2" cy="63.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.942</title></circle>
+<circle cx="649.2" cy="64.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.938</title></circle>
+<circle cx="649.2" cy="63.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.942</title></circle>
+<circle cx="649.2" cy="64.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.940</title></circle>
+<circle cx="649.2" cy="65.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.936</title></circle>
+<circle cx="649.2" cy="62.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.944</title></circle>
+<circle cx="649.2" cy="63.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.943</title></circle>
+<circle cx="649.2" cy="62.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.947</title></circle>
+<circle cx="649.2" cy="66.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>RLFRKSNLK: 0.932</title></circle>
+<text x="649.2" y="48.3" text-anchor="middle" style="font-size:10px;fill:#e8520a;font-family:var(--serif)">0.943</text>
+<text x="649.2" y="243" text-anchor="middle" class="ax">MHC-I 2</text>
+<line x1="708.4" y1="70.6" x2="708.4" y2="63.7" stroke="#e8520a" stroke-width="1.4" opacity="0.5"/>
+<circle cx="708.4" cy="64.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.940</title></circle>
+<circle cx="708.4" cy="66.1" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.933</title></circle>
+<circle cx="708.4" cy="64.9" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.937</title></circle>
+<circle cx="708.4" cy="64.9" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.937</title></circle>
+<circle cx="708.4" cy="65.5" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.935</title></circle>
+<circle cx="708.4" cy="64.9" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.937</title></circle>
+<circle cx="708.4" cy="63.7" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.941</title></circle>
+<circle cx="708.4" cy="67.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.930</title></circle>
+<circle cx="708.4" cy="65.8" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.934</title></circle>
+<circle cx="708.4" cy="66.1" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.933</title></circle>
+<circle cx="708.4" cy="64.6" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.938</title></circle>
+<circle cx="708.4" cy="65.5" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.935</title></circle>
+<circle cx="708.4" cy="70.6" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.918</title></circle>
+<circle cx="708.4" cy="65.8" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.934</title></circle>
+<circle cx="708.4" cy="66.1" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.933</title></circle>
+<circle cx="708.4" cy="69.1" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>FPNITNLCPF: 0.923</title></circle>
+<text x="708.4" y="53.7" text-anchor="middle" style="font-size:10px;fill:#e8520a;font-family:var(--serif)">0.934</text>
+<text x="708.4" y="243" text-anchor="middle" class="ax">MHC-I 3</text>
+<text x="590.0" y="262" text-anchor="middle" class="ax">5 EVALUATED EPITOPES (I-4 OMITTED)</text>
+</svg></div>
+    <p class="cap">Left: per-residue pLDDT from vaccine_v3_rank001.pdb CA B-factors · Right: RFdiffusion design confidence (n = 16) for the 5 evaluated epitopes from ensemble_scores.csv</p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">04</span><h2>Docking and immune kinetics</h2></div>
+    <p>
+      Rigid-body docking in HDOCKlite v1.1 (4,392 models per target, using the AlphaFold2
+      rank-1 structure of v3_optimized as input) placed every target past its prespecified
+      score threshold (approximated as ΔG ≈ HDOCK score / 30): TLR4/MD-2 (3FXI) at
+      −9.59 kcal/mol, HLA-A*02:01 (1HHH) at −9.46, HLA-DR1 (1DLH) at −10.91 and IgG2a Fab
+      (1IGT) at −11.05.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="HDOCKlite predicted binding free energy across four immune receptor targets">
+<circle cx="185" cy="20" r="4.5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.2"/>
+<text x="197" y="24" class="ax">TOP-1 MODEL ΔG</text>
+<circle cx="342" cy="20" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"/>
+<text x="354" y="24" class="ax">MEAN TOP-5 ΔG</text>
+<line x1="485" y1="20" x2="505" y2="20" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+<text x="513" y="24" class="ax">TARGET GATE</text>
+<line x1="185.0" y1="36" x2="185.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="185.0" y="207" text-anchor="middle" class="ax">-12</text>
+<line x1="270.0" y1="36" x2="270.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="270.0" y="207" text-anchor="middle" class="ax">-10</text>
+<line x1="355.0" y1="36" x2="355.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="355.0" y="207" text-anchor="middle" class="ax">-8</text>
+<line x1="440.0" y1="36" x2="440.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="440.0" y="207" text-anchor="middle" class="ax">-6</text>
+<line x1="525.0" y1="36" x2="525.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="525.0" y="207" text-anchor="middle" class="ax">-4</text>
+<line x1="610.0" y1="36" x2="610.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="610.0" y="207" text-anchor="middle" class="ax">-2</text>
+<line x1="695.0" y1="36" x2="695.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
+<text x="695.0" y="207" text-anchor="middle" class="ax">0</text>
+<text x="440.0" y="224" text-anchor="middle" class="ax">APPROX. ΔG = HDOCK SCORE / 30 (kcal/mol) · MORE NEGATIVE = STRONGER</text>
+<text x="173" y="60" text-anchor="end" class="lig focus">TLR4/MD-2</text>
+<line x1="287.4" y1="56" x2="695.0" y2="56" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
+<line x1="355.0" y1="45" x2="355.0" y2="67" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="295.9" cy="56" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>TLR4/MD-2 mean top-5: -9.39 kcal/mol</title></circle>
+<circle cx="287.4" cy="56" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>TLR4/MD-2 (RS09 adjuvant) top-1: -9.59 kcal/mol · score -287.59</title></circle>
+<text x="277.4" y="60" text-anchor="end" class="val" fill="#e8520a">-9.59</text>
+<text x="173" y="98" text-anchor="end" class="lig focus">HLA-A*02:01</text>
+<line x1="292.9" y1="94" x2="695.0" y2="94" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
+<line x1="355.0" y1="83" x2="355.0" y2="105" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="302.7" cy="94" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-A*02:01 mean top-5: -9.23 kcal/mol</title></circle>
+<circle cx="292.9" cy="94" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-A*02:01 (RLFRKSNLK / LPFNDGVYF) top-1: -9.46 kcal/mol · score -283.83</title></circle>
+<text x="282.9" y="98" text-anchor="end" class="val" fill="#e8520a">-9.46</text>
+<text x="173" y="136" text-anchor="end" class="lig focus">HLA-DR1</text>
+<line x1="231.3" y1="132" x2="695.0" y2="132" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
+<line x1="355.0" y1="121" x2="355.0" y2="143" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="262.4" cy="132" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-DR1 mean top-5: -10.18 kcal/mol</title></circle>
+<circle cx="231.3" cy="132" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-DR1 (QTLLALHRSYLTPGD) top-1: -10.91 kcal/mol · score -327.22</title></circle>
+<text x="221.3" y="136" text-anchor="end" class="val" fill="#e8520a">-10.91</text>
+<text x="173" y="174" text-anchor="end" class="lig focus">IgG2a Fab</text>
+<line x1="225.4" y1="170" x2="695.0" y2="170" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
+<line x1="397.5" y1="159" x2="397.5" y2="181" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="263.6" cy="170" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>IgG2a Fab mean top-5: -10.15 kcal/mol</title></circle>
+<circle cx="225.4" cy="170" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>IgG2a Fab (Surface epitopes) top-1: -11.05 kcal/mol · score -331.36</title></circle>
+<text x="215.4" y="174" text-anchor="end" class="val" fill="#e8520a">-11.05</text>
+</svg></div>
+    <p class="cap">HDOCKlite v1.1 predicted binding energies (kcal/mol) · hover points for top-1 score and mean top-5 ΔG</p>
+    <p>
+      Because C-ImmSim web servers were unreachable, immune kinetics were modeled locally
+      with an ODE implementation of the Celada-Seiden framework (SciPy RK45, 360 days, three
+      100 AU doses on days 1, 28 and 56, RS09 modeled as a 4× IL-12 boost). The run predicts
+      a Th1-skewed profile with peak IgM of 1,536.2 AU (day 40), peak IgG2 of 3,351.6 AU
+      (day 69), peak IgG1 of 1,218.5 AU (IgG2/IgG1 ratio 2.75), IFN-γ 278.6 AU, CD4+ TH
+      115.6 AU and CD8+ TC 66.6 AU.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 265" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="360-day ODE Celada-Seiden immune kinetics simulation for three doses on days 1, 28 and 56">
+<line x1="60" y1="20" x2="78" y2="20" stroke="#e8520a" stroke-width="2"/>
+<text x="84" y="24" class="ax">IgG2 (PEAK 3,352)</text>
+<line x1="224" y1="20" x2="242" y2="20" stroke="#a6633c" stroke-width="1.8"/>
+<text x="248" y="24" class="ax">IgM (PEAK 1,536)</text>
+<line x1="432" y1="20" x2="450" y2="20" stroke="#f0ede8" stroke-width="1.8"/>
+<text x="456" y="24" class="ax">IFN-γ (279)</text>
+<line x1="556" y1="20" x2="574" y2="20" stroke="#e8520a" stroke-width="1.6"/>
+<text x="580" y="24" class="ax">CD4+ (116)</text>
+<line x1="666" y1="20" x2="684" y2="20" stroke="#a6633c" stroke-width="1.6"/>
+<text x="690" y="24" class="ax">CD8+ (67)</text>
+<line x1="60" y1="216.0" x2="365" y2="216.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="52" y="220.0" text-anchor="end" class="ax">0</text>
+<line x1="60" y1="167.7" x2="365" y2="167.7" stroke="rgba(200,196,188,0.07)"/>
+<text x="52" y="171.7" text-anchor="end" class="ax">1k</text>
+<line x1="60" y1="119.3" x2="365" y2="119.3" stroke="rgba(200,196,188,0.07)"/>
+<text x="52" y="123.3" text-anchor="end" class="ax">2k</text>
+<line x1="60" y1="71.0" x2="365" y2="71.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="52" y="75.0" text-anchor="end" class="ax">3k</text>
+<line x1="60.8" y1="42" x2="60.8" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="83.7" y1="42" x2="83.7" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="107.4" y1="42" x2="107.4" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline points="60.0,216.0 62.5,215.4 65.1,213.5 67.6,208.0 70.2,196.1 72.7,180.0 75.2,168.3 77.8,164.9 80.3,167.8 82.9,173.7 85.4,178.3 88.0,169.8 90.5,150.7 93.0,141.8 95.6,144.7 98.1,153.2 100.7,163.3 103.2,172.9 105.8,181.4 108.3,188.3 110.8,190.9 113.4,189.1 115.9,188.9 118.5,191.3 121.0,194.7 123.5,198.2 126.1,201.4 128.6,204.1 131.2,206.3 133.7,208.0 136.2,209.4 138.8,210.5 141.3,211.3 143.9,212.0 146.4,212.5 149.0,212.9 151.5,213.2 154.0,213.4 156.6,213.6 159.1,213.7 161.7,213.8 164.2,213.9 166.8,213.9 169.3,214.0 171.8,214.0 174.4,214.0 176.9,214.1 179.5,214.1 182.0,214.1 184.5,214.1 187.1,214.1 189.6,214.1 192.2,214.1 194.7,214.1 197.2,214.1 199.8,214.1 202.3,214.1 204.9,214.1 207.4,214.1 210.0,214.1 212.5,214.1 215.0,214.1 217.6,214.1 220.1,214.1 222.7,214.1 225.2,214.1 227.8,214.1 230.3,214.1 232.8,214.1 235.4,214.1 237.9,214.1 240.5,214.1 243.0,214.1 245.5,214.1 248.1,214.1 250.6,214.1 253.2,214.1 255.7,214.1 258.2,214.1 260.8,214.1 263.3,214.1 265.9,214.1 268.4,214.1 271.0,214.1 273.5,214.1 276.0,214.1 278.6,214.1 281.1,214.1 283.7,214.1 286.2,214.1 288.8,214.1 291.3,214.1 293.8,214.1 296.4,214.1 298.9,214.1 301.5,214.1 304.0,214.1 306.5,214.1 309.1,214.1 311.6,214.1 314.2,214.1 316.7,214.1 319.2,214.1 321.8,214.1 324.3,214.1 326.9,214.1 329.4,214.1 332.0,214.1 334.5,214.1 337.0,214.1 339.6,214.1 342.1,214.1 344.7,214.1 347.2,214.1 349.8,214.1 352.3,214.1 354.8,214.1 357.4,214.1 359.9,214.1 362.5,214.1 365.0,214.1" fill="none" stroke="#a6633c" stroke-width="1.8"/>
+<polyline points="60.0,216.0 62.5,215.8 65.1,214.2 67.6,208.9 70.2,196.3 72.7,177.2 75.2,159.0 77.8,146.7 80.3,140.3 82.9,138.1 85.4,135.2 88.0,120.3 90.5,93.2 93.0,71.8 95.6,60.7 98.1,56.7 100.7,56.9 103.2,59.1 105.8,61.8 108.3,64.1 110.8,63.1 113.4,58.5 115.9,54.9 118.5,54.0 121.0,54.8 123.5,56.8 126.1,59.4 128.6,62.1 131.2,64.8 133.7,67.5 136.2,70.2 138.8,72.8 141.3,75.3 143.9,77.8 146.4,80.3 149.0,82.7 151.5,85.1 154.0,87.4 156.6,89.7 159.1,92.0 161.7,94.2 164.2,96.4 166.8,98.5 169.3,100.6 171.8,102.7 174.4,104.7 176.9,106.7 179.5,108.6 182.0,110.5 184.5,112.4 187.1,114.3 189.6,116.1 192.2,117.9 194.7,119.6 197.2,121.3 199.8,123.0 202.3,124.7 204.9,126.3 207.4,127.9 210.0,129.5 212.5,131.0 215.0,132.5 217.6,134.0 220.1,135.5 222.7,136.9 225.2,138.3 227.8,139.7 230.3,141.1 232.8,142.4 235.4,143.7 237.9,145.0 240.5,146.3 243.0,147.5 245.5,148.8 248.1,150.0 250.6,151.1 253.2,152.3 255.7,153.4 258.2,154.5 260.8,155.6 263.3,156.7 265.9,157.8 268.4,158.8 271.0,159.8 273.5,160.8 276.0,161.8 278.6,162.8 281.1,163.7 283.7,164.7 286.2,165.6 288.8,166.5 291.3,167.4 293.8,168.2 296.4,169.1 298.9,169.9 301.5,170.7 304.0,171.5 306.5,172.3 309.1,173.1 311.6,173.9 314.2,174.6 316.7,175.4 319.2,176.1 321.8,176.8 324.3,177.5 326.9,178.2 329.4,178.9 332.0,179.5 334.5,180.2 337.0,180.8 339.6,181.5 342.1,182.1 344.7,182.7 347.2,183.3 349.8,183.9 352.3,184.4 354.8,185.0 357.4,185.5 359.9,186.1 362.5,186.6 365.0,187.1" fill="none" stroke="#e8520a" stroke-width="2.0"/>
+<text x="60.0" y="233" text-anchor="middle" class="ax">0</text>
+<text x="136.2" y="233" text-anchor="middle" class="ax">90</text>
+<text x="212.5" y="233" text-anchor="middle" class="ax">180</text>
+<text x="288.8" y="233" text-anchor="middle" class="ax">270</text>
+<text x="365.0" y="233" text-anchor="middle" class="ax">360</text>
+<text x="212.5" y="252" text-anchor="middle" class="ax">DAYS (DOSES: 1, 28, 56)</text>
+<text class="ax" transform="translate(15,129.0) rotate(-90)" text-anchor="middle">TITER (AU)</text>
+<line x1="432" y1="216.0" x2="738" y2="216.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="424" y="220.0" text-anchor="end" class="ax">0</text>
+<line x1="432" y1="158.0" x2="738" y2="158.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="424" y="162.0" text-anchor="end" class="ax">100</text>
+<line x1="432" y1="100.0" x2="738" y2="100.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="424" y="104.0" text-anchor="end" class="ax">200</text>
+<line x1="432" y1="42.0" x2="738" y2="42.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="424" y="46.0" text-anchor="end" class="ax">300</text>
+<line x1="432.9" y1="42" x2="432.9" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="455.8" y1="42" x2="455.8" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="479.6" y1="42" x2="479.6" y2="216" stroke="#948f87" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline points="432.0,216.0 434.6,214.1 437.1,209.4 439.6,200.6 442.2,190.6 444.8,190.0 447.3,199.5 449.9,208.4 452.4,213.1 454.9,215.0 457.5,173.9 460.1,104.3 462.6,121.6 465.1,181.9 467.7,206.9 470.2,213.8 472.8,215.5 475.4,215.9 477.9,216.0 480.4,183.7 483.0,73.6 485.6,84.9 488.1,170.3 490.6,204.3 493.2,213.3 495.8,215.4 498.3,215.9 500.9,216.0 503.4,216.0 505.9,216.0 508.5,216.0 511.1,216.0 513.6,216.0 516.1,216.0 518.7,216.0 521.2,216.0 523.8,216.0 526.4,216.0 528.9,216.0 531.5,216.0 534.0,216.0 536.5,216.0 539.1,216.0 541.6,216.0 544.2,216.0 546.8,216.0 549.3,216.0 551.9,216.0 554.4,216.0 557.0,216.0 559.5,216.0 562.0,216.0 564.6,216.0 567.1,216.0 569.7,216.0 572.2,216.0 574.8,216.0 577.4,216.0 579.9,216.0 582.5,216.0 585.0,216.0 587.5,216.0 590.1,216.0 592.6,216.0 595.2,216.0 597.8,216.0 600.3,216.0 602.9,216.0 605.4,216.0 608.0,216.0 610.5,216.0 613.0,216.0 615.6,216.0 618.1,216.0 620.7,216.0 623.2,216.0 625.8,216.0 628.4,216.0 630.9,216.0 633.5,216.0 636.0,216.0 638.5,216.0 641.1,216.0 643.6,216.0 646.2,216.0 648.8,216.0 651.3,216.0 653.9,216.0 656.4,216.0 659.0,216.0 661.5,216.0 664.0,216.0 666.6,216.0 669.1,216.0 671.7,216.0 674.2,216.0 676.8,216.0 679.4,216.0 681.9,216.0 684.5,216.0 687.0,216.0 689.5,216.0 692.1,216.0 694.6,216.0 697.2,216.0 699.8,216.0 702.3,216.0 704.9,216.0 707.4,216.0 710.0,216.0 712.5,216.0 715.0,216.0 717.6,216.0 720.1,216.0 722.7,216.0 725.2,216.0 727.8,216.0 730.3,216.0 732.9,216.0 735.5,216.0 738.0,216.0" fill="none" stroke="#f0ede8" stroke-opacity="0.85" stroke-width="1.6"/>
+<polyline points="432.0,215.6 434.6,215.1 437.1,213.4 439.6,209.8 442.2,204.4 444.8,200.3 447.3,199.8 449.9,201.6 452.4,203.8 454.9,206.0 457.5,198.1 460.1,174.5 462.6,161.9 465.1,168.0 467.7,176.5 470.2,183.9 472.8,189.9 475.4,194.8 477.9,198.7 480.4,195.9 483.0,166.7 485.6,148.9 488.1,156.7 490.6,167.4 493.2,176.5 495.8,183.9 498.3,189.9 500.9,194.8 503.4,198.7 505.9,201.9 508.5,204.5 511.1,206.6 513.6,208.3 516.1,209.7 518.7,210.8 521.2,211.7 523.8,212.4 526.4,213.0 528.9,213.5 531.5,213.9 534.0,214.2 536.5,214.5 539.1,214.7 541.6,214.9 544.2,215.0 546.8,215.1 549.3,215.2 551.9,215.3 554.4,215.3 557.0,215.4 559.5,215.4 562.0,215.5 564.6,215.5 567.1,215.5 569.7,215.5 572.2,215.5 574.8,215.5 577.4,215.5 579.9,215.6 582.5,215.6 585.0,215.6 587.5,215.6 590.1,215.6 592.6,215.6 595.2,215.6 597.8,215.6 600.3,215.6 602.9,215.6 605.4,215.6 608.0,215.6 610.5,215.6 613.0,215.6 615.6,215.6 618.1,215.6 620.7,215.6 623.2,215.6 625.8,215.6 628.4,215.6 630.9,215.6 633.5,215.6 636.0,215.6 638.5,215.6 641.1,215.6 643.6,215.6 646.2,215.6 648.8,215.6 651.3,215.6 653.9,215.6 656.4,215.6 659.0,215.6 661.5,215.6 664.0,215.6 666.6,215.6 669.1,215.6 671.7,215.6 674.2,215.6 676.8,215.6 679.4,215.6 681.9,215.6 684.5,215.6 687.0,215.6 689.5,215.6 692.1,215.6 694.6,215.6 697.2,215.6 699.8,215.6 702.3,215.6 704.9,215.6 707.4,215.6 710.0,215.6 712.5,215.6 715.0,215.6 717.6,215.6 720.1,215.6 722.7,215.6 725.2,215.6 727.8,215.6 730.3,215.6 732.9,215.6 735.5,215.6 738.0,215.6" fill="none" stroke="#e8520a" stroke-width="1.6"/>
+<polyline points="432.0,215.9 434.6,215.8 437.1,215.5 439.6,214.6 442.2,213.0 444.8,211.5 447.3,211.3 449.9,212.0 452.4,212.8 454.9,213.5 457.5,210.4 460.1,198.9 462.6,191.3 465.1,194.6 467.7,199.3 470.2,203.2 472.8,206.2 475.4,208.5 477.9,210.2 480.4,208.5 483.0,190.8 485.6,177.4 488.1,182.6 490.6,190.1 493.2,196.2 495.8,200.8 498.3,204.4 500.9,207.1 503.4,209.2 505.9,210.8 508.5,212.0 511.1,212.9 513.6,213.6 516.1,214.1 518.7,214.5 521.2,214.9 523.8,215.1 526.4,215.3 528.9,215.4 531.5,215.5 534.0,215.6 536.5,215.7 539.1,215.7 541.6,215.8 544.2,215.8 546.8,215.8 549.3,215.8 551.9,215.8 554.4,215.8 557.0,215.8 559.5,215.9 562.0,215.9 564.6,215.9 567.1,215.9 569.7,215.9 572.2,215.9 574.8,215.9 577.4,215.9 579.9,215.9 582.5,215.9 585.0,215.9 587.5,215.9 590.1,215.9 592.6,215.9 595.2,215.9 597.8,215.9 600.3,215.9 602.9,215.9 605.4,215.9 608.0,215.9 610.5,215.9 613.0,215.9 615.6,215.9 618.1,215.9 620.7,215.9 623.2,215.9 625.8,215.9 628.4,215.9 630.9,215.9 633.5,215.9 636.0,215.9 638.5,215.9 641.1,215.9 643.6,215.9 646.2,215.9 648.8,215.9 651.3,215.9 653.9,215.9 656.4,215.9 659.0,215.9 661.5,215.9 664.0,215.9 666.6,215.9 669.1,215.9 671.7,215.9 674.2,215.9 676.8,215.9 679.4,215.9 681.9,215.9 684.5,215.9 687.0,215.9 689.5,215.9 692.1,215.9 694.6,215.9 697.2,215.9 699.8,215.9 702.3,215.9 704.9,215.9 707.4,215.9 710.0,215.9 712.5,215.9 715.0,215.9 717.6,215.9 720.1,215.9 722.7,215.9 725.2,215.9 727.8,215.9 730.3,215.9 732.9,215.9 735.5,215.9 738.0,215.9" fill="none" stroke="#a6633c" stroke-width="1.6"/>
+<text x="432.0" y="233" text-anchor="middle" class="ax">0</text>
+<text x="508.5" y="233" text-anchor="middle" class="ax">90</text>
+<text x="585.0" y="233" text-anchor="middle" class="ax">180</text>
+<text x="661.5" y="233" text-anchor="middle" class="ax">270</text>
+<text x="738.0" y="233" text-anchor="middle" class="ax">360</text>
+<text x="585.0" y="252" text-anchor="middle" class="ax">DAYS (DOSES: 1, 28, 56)</text>
+<text class="ax" transform="translate(394,129.0) rotate(-90)" text-anchor="middle">RESPONSE (AU)</text>
+</svg></div>
+    <p class="cap">360-day ODE Celada-Seiden simulation (results/immune_simulation/cimsim_results.csv) · dashed lines mark dose days 1, 28 and 56</p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">05</span><h2>Scope and open items</h2></div>
+    <div class="note">
+      All results on this page are predicted in silico. No construct has been synthesized,
+      no assay has been run, and docking or ODE outputs do not measure real affinity or
+      protective immunity.
+    </div>
+    <ul class="flags">
+      <li>Retracted decoy benchmark: an earlier selectivity test (KS p = 6.87e-24) was withdrawn on 2026-10-27 because the decoys used synthetic uniform numbers rather than real IEDB predictions. Composition-matched decoy FASTAs are staged for real IEDB submission.</li>
+      <li>Free cysteine (FLAG_01): FPNITNLCPF retains a free Cys8 in v3.1 and is flagged for a Cys-to-Ser substitution in a future v4 construct.</li>
+      <li>MHC-II redundancy (FLAG_02): both CD4+ epitopes (QTLLALHRSYLTPGD and INITRFQTLLALHRS) bind HLA-DRB1*15:01 and share the 9-mer core QTLLALHRS.</li>
+      <li>Missing HLA-A*02:01 (FLAG_03): this high-frequency allele is uncovered in v3.1; YLQPRTFLL (4.30 nM, 0.03% rank) was in the screened pool but excluded by the original scorer.</li>
+      <li>Pending reruns on v3.1: NetChop, AlphaFold2, RFdiffusion and HDOCKlite were run on v3_optimized (144 aa), not on v3.1 (142 aa) after dropping K77–K78. RFdiffusion evaluation also omitted the fourth MHC-I epitope (VLYNSASFSTFK).</li>
+      <li>Source inconsistencies: two older PNG figures in the repo still display 44,359 instead of the verified 44,332 prediction count. VLYNSASFSTFK maps to HLA-A*03:01 (7.53 nM, 0.02% rank) in verified_strong_binders.csv and labops_manifest.json, though an earlier table listed HLA-B*40:01. IEDB Population Coverage has not yet been run (an older 36.4% placeholder is unverified).</li>
+    </ul>
+  </section>
+
+  <footer>
+    Code and raw output: <a href="https://github.com/fabzy4L/multi-epitope-vaccine-design" target="_blank" rel="noopener">github.com/fabzy4L/multi-epitope-vaccine-design</a><br />
+    Data read from results/labops_manifest.json, solubility_prescreen.json, netchop/, RFDiffusion/, docking/ and immune_simulation/<br />
+    All results predicted in silico. No binding, synthesis or immunogenicity was measured. Not medical advice.<br />
+    Fabian Alvarez-Primo, PhD
+  </footer>
+
+</div>
+</body>
+</html>
