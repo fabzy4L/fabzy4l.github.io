@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extrusion Bioprinter Kinematics &amp; Marlin G-Code · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive syringe-pump kinematics, Marlin M92 E-steps calculator, FRESH collagen filament-width model, and G-code generator for an Ender 3 V3 SE + Allstruder build." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --blue: #4da3ff;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); border: 1px dashed var(--hair); padding: 5px 10px; border-radius: 5px; }
+
+    h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 740px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.3rem; }
+
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .s-ctrl label { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+    .s-ctrl label output { color: var(--ink); }
+    .s-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px 14px; }
+    .kpi-label { font-family: var(--pixel); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 20px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpi.ok .kpi-val { color: var(--ok); }
+
+    .viz-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    .viz-title { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); margin-bottom: 8px; }
+    svg.plot { width: 100%; height: auto; display: block; }
+
+    pre.gcode { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); overflow-x: auto; }
+    .gc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .copy-btn { background: rgba(232,82,10,0.14); color: var(--ink); border: 1px solid var(--accent); border-radius: 5px; padding: 5px 10px; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+
+    .note { border-left: 2px solid var(--accent); padding: 10px 14px; background: rgba(232,82,10,0.03); font-size: 14px; line-height: 1.65; color: var(--text-soft); margin-top: 12px; }
+    .note strong { color: var(--ink); font-weight: 400; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 560px; line-height: 1.5; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <span class="repo-pill">Hardware design · On hold</span>
+    </div>
+    <h1>Extrusion bioprinter kinematics &amp; G-code</h1>
+    <p class="sub">Ender 3 V3 SE · Allstruder syringe pump · Open Marlin · FRESH collagen benchmark</p>
+    <p class="lede">
+      Two-machine mechanical architecture: a separate PETG/ASA printer (Sovol SV08 or Prusa CORE One+)
+      fabricates structural mounts outside the sterile zone, while a <strong>Creality Ender 3 V3 SE</strong>
+      running open Marlin firmware drives an <strong>Allstruder</strong> syringe pump (Tr8×8 leadscrew,
+      MGN9C rail, 2:1 2GT belt). Tune drivetrain and syringe parameters below to compute exact Marlin
+      <code>M92</code> E-steps, microstep volume resolution, and predicted FRESH filament width.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <section aria-labelledby="h-kin">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-kin">Syringe-pump kinematics &amp; filament calculator</h2></div>
+    <p class="s-intro">Volume conservation links plunger advance to extruded filament diameter: d<sub>f</sub> = √(4Q / πv<sub>print</sub>). Select a syringe and leadscrew preset, then adjust plunger flow and print speed.</p>
+
+    <div class="panel">
+      <div class="pill-row" id="syrPills">
+        <button class="pill active" data-id="4.78" data-vol="1">BD 1 mL (4.78 mm ID)</button>
+        <button class="pill" data-id="8.66" data-vol="3">BD 3 mL (8.66 mm ID)</button>
+        <button class="pill" data-id="12.06" data-vol="5">BD 5 mL (12.06 mm ID)</button>
+        <button class="pill" data-id="14.50" data-vol="10">BD 10 mL (14.50 mm ID)</button>
+      </div>
+
+      <div class="pill-row" id="leadPills">
+        <button class="pill active" data-lead="8" data-ratio="2">Allstruder (Tr8×8, 2:1 2GT)</button>
+        <button class="pill" data-lead="2" data-ratio="2">High-res (Tr8×2, 2:1 2GT)</button>
+        <button class="pill" data-lead="8" data-ratio="1">Direct drive (Tr8×8, 1:1)</button>
+      </div>
+
+      <div class="slider-grid">
+        <div class="s-ctrl">
+          <label>Print speed v<sub>print</sub> <output id="oV">5.0 mm/s</output></label>
+          <input id="inV" type="range" min="1.0" max="20.0" step="0.5" value="5.0" />
+        </div>
+        <div class="s-ctrl">
+          <label>Target filament d<sub>f</sub> <output id="oDf">142 µm (30G FRESH)</output></label>
+          <input id="inDf" type="range" min="80" max="600" step="2" value="142" />
+        </div>
+        <div class="s-ctrl">
+          <label>Microstepping <output id="oMs">1/16 (3200 / rev)</output></label>
+          <input id="inMs" type="range" min="3" max="5" step="1" value="4" />
+        </div>
+        <div class="s-ctrl">
+          <label>Y-axis accel (bath) <output id="oAcc">150 mm/s²</output></label>
+          <input id="inAcc" type="range" min="50" max="500" step="25" value="150" />
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Marlin M92 E</div>
+          <div class="kpi-val" id="kM92">—</div>
+          <div class="kpi-sub">steps / mm plunger</div>
+        </div>
+        <div class="kpi ok">
+          <div class="kpi-label">Volume / microstep</div>
+          <div class="kpi-val" id="kNl">—</div>
+          <div class="kpi-sub">Dose resolution</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Required flow Q</div>
+          <div class="kpi-val" id="kQ">—</div>
+          <div class="kpi-sub" id="kPlunge">Plunger speed</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">1.75 mm slicer E-scale</div>
+          <div class="kpi-val" id="kScale">—</div>
+          <div class="kpi-sub">steps / mm³ fluid</div>
+        </div>
+      </div>
+
+      <div class="viz-box">
+        <div class="viz-title">Extruded filament diameter d_f (µm) vs print speed at active Q · green band = 141.8 ± 15.6 µm FRESH benchmark</div>
+        <svg id="filSvg" class="plot" viewBox="0 0 640 210" role="img" aria-label="Filament width versus print speed curve"></svg>
+      </div>
+
+      <div class="gc-head">
+        <span class="viz-title" style="margin:0;">Generated Marlin startup G-code (Ender 3 V3 SE + FRESH bath limits)</span>
+        <button class="copy-btn" id="copyBtn">Copy G-code</button>
+      </div>
+      <pre class="gcode" id="gcodeOut"></pre>
+
+      <div class="note">
+        <strong>Bed-slinger trade-off:</strong> On an Ender 3 V3 SE the Y bed carries the liquid FRESH support bath, so Y acceleration is capped low (<code>M201 Y...</code> / <code>M204</code>) to prevent bath sloshing. Cell-free calibration targets the published 141.8 ± 15.6 µm collagen filament width (30G needle) before any cell work.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">Mechanical design plan on hold (no hardware ordered yet). Kinematics follow standard stepper-leadscrew-syringe volume conservation.</span>
+    <div class="foot-links">
+      <a href="../fea-thermo/">← FEA &amp; Thermo</a>
+      <a href="../nand-cpu/">NAND to FPGA →</a>
+      <a href="../work/">Work</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  let syrID = 4.78, syrVol = 1;
+  let lead = 8, ratio = 2;
+  const inV = document.getElementById('inV');
+  const inDf = document.getElementById('inDf');
+  const inMs = document.getElementById('inMs');
+  const inAcc = document.getElementById('inAcc');
+
+  function update() {
+    const vPrint = parseFloat(inV.value); // mm/s
+    const df_um = parseFloat(inDf.value);
+    const msPow = parseInt(inMs.value, 10);
+    const ms = Math.pow(2, msPow); // 8, 16, 32
+    const yAcc = parseInt(inAcc.value, 10);
+
+    document.getElementById('oV').textContent = `${vPrint.toFixed(1)} mm/s`;
+    document.getElementById('oDf').textContent = `${df_um} µm`;
+    document.getElementById('oMs').textContent = `1/${ms} (${200 * ms} / rev)`;
+    document.getElementById('oAcc').textContent = `${yAcc} mm/s²`;
+
+    // Steps per mm of linear plunger travel
+    const stepsPerRev = 200 * ms;
+    const stepsPerMmPlunger = (stepsPerRev * ratio) / lead;
+    // Syringe cross-sectional area (mm^2)
+    const A_syr = Math.PI * Math.pow(syrID / 2, 2); // mm^2 (= uL per mm)
+    const nL_per_step = (A_syr / stepsPerMmPlunger) * 1000; // 1 mm^3 = 1000 nL
+    const stepsPerMm3 = stepsPerMmPlunger / A_syr;
+
+    // Required volumetric flow Q (mm^3/s = uL/s) for target filament diameter
+    const df_mm = df_um / 1000;
+    const Q_uL_s = Math.PI * Math.pow(df_mm / 2, 2) * vPrint;
+    const vPlunger_mm_s = Q_uL_s / A_syr;
+
+    // Equivalent M92 if slicer outputs standard 1.75 mm filament linear mm
+    const A_fil = Math.PI * Math.pow(1.75 / 2, 2);
+    const m92Slicer = stepsPerMm3 * A_fil;
+
+    document.getElementById('kM92').textContent = `${stepsPerMmPlunger.toFixed(0)}`;
+    document.getElementById('kNl').textContent = `${nL_per_step.toFixed(2)} nL`;
+    document.getElementById('kQ').textContent = `${Q_uL_s.toFixed(3)} µL/s`;
+    document.getElementById('kPlunge').textContent = `Plunger ${(vPlunger_mm_s * 1000).toFixed(1)} µm/s`;
+    document.getElementById('kScale').textContent = `${stepsPerMm3.toFixed(1)}`;
+
+    // Draw SVG curve: filament diameter vs print speed at active Q
+    const svg = document.getElementById('filSvg');
+    const pad = { l: 50, r: 20, t: 18, b: 32 };
+    const W = 640, H = 210, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const vMin = 1, vMax = 20, dMax = 650;
+    const xOf = v => pad.l + ((v - vMin) / (vMax - vMin)) * pw;
+    const yOf = d => pad.t + ph - (Math.min(dMax, Math.max(0, d)) / dMax) * ph;
+
+    let html = '';
+    // FRESH target band 141.8 +/- 15.6 um
+    const yTop = yOf(157.4), yBot = yOf(126.2);
+    html += `<rect x="${pad.l}" y="${yTop}" width="${pw}" height="${yBot - yTop}" fill="#6fdc8c" fill-opacity="0.18"/>`;
+    html += `<text x="${pad.l + pw - 4}" y="${yTop - 4}" text-anchor="end" fill="#6fdc8c" font-family="Silkscreen, monospace" font-size="7.5">FRESH 30G TARGET: 141.8 ± 15.6 µm</text>`;
+
+    [0, 150, 300, 450, 600].forEach(d => {
+      const y = yOf(d);
+      html += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="rgba(200,196,188,0.09)"/>`;
+      html += `<text x="${pad.l - 6}" y="${y + 3}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${d}</text>`;
+    });
+    [1, 5, 10, 15, 20].forEach(v => {
+      html += `<text x="${xOf(v)}" y="${H - 10}" text-anchor="middle" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${v} mm/s</text>`;
+    });
+
+    let path = '';
+    for (let i = 0; i <= 80; i++) {
+      const v = vMin + (i / 80) * (vMax - vMin);
+      const d_um = Math.sqrt((4 * Q_uL_s) / (Math.PI * v)) * 1000;
+      if (d_um <= dMax) {
+        path += `${path === '' ? 'M' : 'L'}${xOf(v).toFixed(1)},${yOf(d_um).toFixed(1)} `;
+      }
+    }
+    html += `<path d="${path}" fill="none" stroke="#e8520a" stroke-width="2.2"/>`;
+    html += `<circle cx="${xOf(vPrint).toFixed(1)}" cy="${yOf(df_um).toFixed(1)}" r="5" fill="#f0ede8" stroke="#e8520a" stroke-width="2"/>`;
+    svg.innerHTML = html;
+
+    // G-code output
+    document.getElementById('gcodeOut').textContent =
+`; Ender 3 V3 SE + Allstruder (${syrVol} mL syringe, ID ${syrID} mm, Tr8x${lead}, ${ratio}:1, 1/${ms})
+M302 S0                  ; allow cold extrusion (no heated nozzle)
+M92 E${stepsPerMmPlunger.toFixed(2)}            ; steps/mm plunger (${m92Slicer.toFixed(1)} if 1.75mm slicer scale)
+M201 X500 Y${yAcc} Z100 E10  ; cap Y accel for liquid FRESH support bath
+M204 P${yAcc} T${Math.min(400, yAcc * 2)}           ; print and travel acceleration
+M203 X60 Y40 Z5 E2       ; safe max feedrates (mm/s)
+G90                      ; absolute positioning
+M83                      ; relative extrusion
+; Active operating point: Q = ${Q_uL_s.toFixed(3)} uL/s @ F${Math.round(vPrint * 60)} (${vPrint.toFixed(1)} mm/s) -> d_f = ${df_um} um`;
+  }
+
+  document.querySelectorAll('#syrPills .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#syrPills .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syrID = parseFloat(btn.dataset.id);
+      syrVol = parseInt(btn.dataset.vol, 10);
+      update();
+    });
+  });
+
+  document.querySelectorAll('#leadPills .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#leadPills .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      lead = parseFloat(btn.dataset.lead);
+      ratio = parseFloat(btn.dataset.ratio);
+      update();
+    });
+  });
+
+  [inV, inDf, inMs, inAcc].forEach(el => el.addEventListener('input', update));
+
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(document.getElementById('gcodeOut').textContent).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy G-code'; }, 1400);
+    });
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>

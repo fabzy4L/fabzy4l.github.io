@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FEA, Phase Diagrams &amp; AM Thermal Models · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive browser solvers: 2D steady-state heat conduction, regular-solution Gibbs phase diagram with lever rule, and 3D Rosenthal moving heat source for laser additive manufacturing." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --blue: #4da3ff;
+      --warn: #e2b86b;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 920px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); border: 1px solid var(--hair); padding: 5px 10px; border-radius: 5px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .repo-pill:hover { border-color: var(--accent); color: var(--ink); }
+
+    h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 740px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.3rem; }
+
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .split { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 720px) { .split { grid-template-columns: 1fr; } }
+
+    .canvas-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; text-align: center; }
+    canvas { width: 100%; max-width: 264px; height: auto; display: block; margin: 0 auto; border-radius: 4px; border: 1px solid var(--hair); }
+    .eq { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 520px) { .slider-grid { grid-template-columns: 1fr; } }
+    .s-ctrl label { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+    .s-ctrl label output { color: var(--ink); }
+    .s-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-top: 10px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 7px; padding: 10px 12px; }
+    .kpi-label { font-family: var(--pixel); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 18px; color: var(--ink); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 720px) { .viz-grid { grid-template-columns: 1fr; } }
+    .viz-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; }
+    .viz-title { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-soft); margin-bottom: 6px; }
+    svg.plot { width: 100%; height: auto; display: block; }
+
+    .note { border-left: 2px solid var(--accent); padding: 9px 13px; background: rgba(232,82,10,0.03); font-size: 13.5px; line-height: 1.65; color: var(--text-soft); margin-top: 12px; }
+    .note strong { color: var(--ink); font-weight: 400; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 560px; line-height: 1.5; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <a class="repo-pill" href="https://github.com/fabzy4L/DATA_ANALYTICS" target="_blank" rel="noopener">DATA_ANALYTICS ↗</a>
+    </div>
+    <h1>FEA, phase diagrams &amp; AM thermal models</h1>
+    <p class="sub">2D Poisson heat conduction · Regular-solution thermodynamics · Rosenthal laser melt pool</p>
+    <p class="lede">
+      Three browser-side engineering solvers built from the governing equations behind my
+      <strong>DATA_ANALYTICS</strong> FEA and thermodynamics notebooks and my UTEP additive-manufacturing
+      and metallurgy background. Adjust boundary conditions, interaction energy, or laser scan parameters
+      to inspect the resulting fields in real time.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <!-- 01: 2D HEAT CONDUCTION -->
+  <section aria-labelledby="h-fea">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-fea">2D steady-state heat conduction solver</h2></div>
+    <p class="s-intro">Interactive finite-difference companion to <code>FEA.ipynb</code> (32×32 unit square): solves −k∇²T = q̇ via successive over-relaxation (SOR) to residual &lt; 10⁻⁴ K on a 36×36 grid with Dirichlet boundary temperatures and uniform volumetric heat generation.</p>
+
+    <div class="panel">
+      <div class="split">
+        <div class="canvas-box">
+          <canvas id="feaCanvas" width="216" height="216"></canvas>
+          <div class="eq">−k (∂²T/∂x² + ∂²T/∂y²) = q̇ on [0, L]²</div>
+        </div>
+        <div>
+          <div class="pill-row" id="feaMat">
+            <button class="pill active" data-k="16">304L Steel (16 W/m·K)</button>
+            <button class="pill" data-k="167">6061 Al (167 W/m·K)</button>
+            <button class="pill" data-k="7">Ti-6Al-4V (7 W/m·K)</button>
+          </div>
+          <div class="slider-grid">
+            <div class="s-ctrl">
+              <label>Left edge T<sub>L</sub> <output id="oTL">600 K</output></label>
+              <input id="inTL" type="range" min="300" max="1200" step="20" value="600" />
+            </div>
+            <div class="s-ctrl">
+              <label>Right edge T<sub>R</sub> <output id="oTR">300 K</output></label>
+              <input id="inTR" type="range" min="300" max="1200" step="20" value="300" />
+            </div>
+            <div class="s-ctrl">
+              <label>Top / Bottom T <output id="oTTB">350 K</output></label>
+              <input id="inTTB" type="range" min="300" max="1000" step="20" value="350" />
+            </div>
+            <div class="s-ctrl">
+              <label>Heat source q̇ <output id="oQ">250 kW/m³</output></label>
+              <input id="inQ" type="range" min="0" max="1200" step="25" value="250" />
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="kpi-label">Peak T</div>
+              <div class="kpi-val" id="kFeaMax">—</div>
+              <div class="kpi-sub">Domain maximum</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Center T(0.5,0.5)</div>
+              <div class="kpi-val" id="kFeaMid">—</div>
+              <div class="kpi-sub">Mid-plate value</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Left-wall flux</div>
+              <div class="kpi-val" id="kFeaFlux">—</div>
+              <div class="kpi-sub">Mean −k ∂T/∂x</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02: REGULAR-SOLUTION PHASE DIAGRAM -->
+  <section aria-labelledby="h-phase">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-phase">Regular-solution thermodynamics &amp; miscibility gap</h2></div>
+    <p class="s-intro">Binary alloy mixing free energy ΔG<sub>mix</sub>(x, T) = RT[x ln x + (1−x) ln(1−x)] + Ω x(1−x). Positive interaction energy Ω &gt; 0 produces a critical consolute temperature T<sub>c</sub> = Ω / (2R), separating single-phase solid solution from two-phase demixing (binodal) and unstable spinodal decomposition.</p>
+
+    <div class="panel">
+      <div class="slider-grid">
+        <div class="s-ctrl">
+          <label>Interaction Ω <output id="oOm">16.0 kJ/mol</output></label>
+          <input id="inOm" type="range" min="6" max="28" step="0.5" value="16" />
+        </div>
+        <div class="s-ctrl">
+          <label>Temperature T <output id="oT">700 K</output></label>
+          <input id="inT" type="range" min="300" max="1500" step="10" value="700" />
+        </div>
+        <div class="s-ctrl">
+          <label>Alloy composition x<sub>B</sub> <output id="oX">0.30</output></label>
+          <input id="inX" type="range" min="0.02" max="0.98" step="0.02" value="0.30" />
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Critical T<sub>c</sub> = Ω/2R</div>
+          <div class="kpi-val" id="kTc">—</div>
+          <div class="kpi-sub">Top of miscibility gap</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Phase regime</div>
+          <div class="kpi-val" id="kRegime" style="font-size:15px;">—</div>
+          <div class="kpi-sub" id="kRegSub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Lever rule (α / β)</div>
+          <div class="kpi-val" id="kLever" style="font-size:15px;">—</div>
+          <div class="kpi-sub" id="kBinodal">Binodal limits</div>
+        </div>
+      </div>
+
+      <div class="viz-grid">
+        <div class="viz-box">
+          <div class="viz-title">Gibbs free energy ΔG_mix(x) at T (kJ/mol)</div>
+          <svg id="gSvg" class="plot" viewBox="0 0 380 210" role="img" aria-label="Gibbs free energy of mixing curve"></svg>
+        </div>
+        <div class="viz-box">
+          <div class="viz-title">T–x phase diagram (binodal solid, spinodal dashed)</div>
+          <svg id="txSvg" class="plot" viewBox="0 0 380 210" role="img" aria-label="Binary T-x miscibility gap diagram"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03: ROSENTHAL AM MOVING HEAT SOURCE -->
+  <section aria-labelledby="h-am">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-am">Laser additive manufacturing · Rosenthal melt pool</h2></div>
+    <p class="s-intro">Analytical 3D quasi-steady Rosenthal solution for a moving laser point source on a semi-infinite metal plate. Estimates melt-pool width, tail length, aspect ratio, and centerline cooling rate at solidification (assuming conduction-mode melting, no keyhole or Marangoni convection).</p>
+
+    <div class="panel">
+      <div class="split">
+        <div class="canvas-box">
+          <canvas id="amCanvas" width="240" height="160"></canvas>
+          <div class="eq">Top-view surface T(x,y) · white contour = T<sub>melt</sub></div>
+        </div>
+        <div>
+          <div class="pill-row" id="amAlloy">
+            <button class="pill active" data-k="21" data-a="5.2e-6" data-tm="1700" data-eta="0.35">316L / 304L (T_m 1,700 K)</button>
+            <button class="pill" data-k="16" data-a="6.5e-6" data-tm="1933" data-eta="0.40">Ti-6Al-4V (T_m 1,933 K)</button>
+            <button class="pill" data-k="167" data-a="6.9e-5" data-tm="925" data-eta="0.22">6061 Al (T_m 925 K)</button>
+          </div>
+          <div class="slider-grid">
+            <div class="s-ctrl">
+              <label>Laser power P <output id="oPow">200 W</output></label>
+              <input id="inPow" type="range" min="50" max="500" step="10" value="200" />
+            </div>
+            <div class="s-ctrl">
+              <label>Scan speed v <output id="oVel">800 mm/s</output></label>
+              <input id="inVel" type="range" min="150" max="1600" step="50" value="800" />
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="kpi-label">Melt-pool width</div>
+              <div class="kpi-val" id="kAmW">—</div>
+              <div class="kpi-sub">Conduction mode</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Melt-pool length</div>
+              <div class="kpi-val" id="kAmL">—</div>
+              <div class="kpi-sub" id="kAmAR">L / W ratio</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Cooling rate |dT/dt|</div>
+              <div class="kpi-val" id="kAmCool">—</div>
+              <div class="kpi-sub">At solidification tail</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note">
+        <strong>Model scope:</strong> Rosenthal assumes temperature-independent properties, no latent heat of fusion, and no vapor-depression keyhole. It gives first-order scaling of melt-pool geometry and solidification cooling rate before full multiphysics FEA/CFD.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">Analytical and numerical browser models companion to <code>fabzy4L/DATA_ANALYTICS</code> and the UTEP / W.M. Keck Center materials engineering record.</span>
+    <div class="foot-links">
+      <a href="../bioprint/">← Bio-Print</a>
+      <a href="../bioprinter/">Bioprinter →</a>
+      <a href="../work/">Work</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  // Thermal colormap (dark obsidian -> deep red -> ember #e8520a -> gold -> warm white)
+  function heatRGB(t) {
+    t = Math.max(0, Math.min(1, t));
+    if (t < 0.25) {
+      const u = t / 0.25;
+      return [14 + 70 * u, 16 + 18 * u, 26 + 44 * u];
+    } else if (t < 0.55) {
+      const u = (t - 0.25) / 0.30;
+      return [84 + 148 * u, 34 + 48 * u, 70 - 60 * u];
+    } else if (t < 0.85) {
+      const u = (t - 0.55) / 0.30;
+      return [232 + 18 * u, 82 + 115 * u, 10 + 48 * u];
+    } else {
+      const u = (t - 0.85) / 0.15;
+      return [250 + 5 * u, 197 + 50 * u, 58 + 180 * u];
+    }
+  }
+
+  // ===== 01: 2D HEAT CONDUCTION (SOR) =====
+  let kMat = 16;
+  const feaCanvas = document.getElementById('feaCanvas');
+  const feaCtx = feaCanvas.getContext('2d');
+  const inTL = document.getElementById('inTL');
+  const inTR = document.getElementById('inTR');
+  const inTTB = document.getElementById('inTTB');
+  const inQ = document.getElementById('inQ');
+
+  function solveFEA() {
+    const TL = +inTL.value, TR = +inTR.value, TTB = +inTTB.value, qkW = +inQ.value;
+    document.getElementById('oTL').textContent = `${TL} K`;
+    document.getElementById('oTR').textContent = `${TR} K`;
+    document.getElementById('oTTB').textContent = `${TTB} K`;
+    document.getElementById('oQ').textContent = `${qkW} kW/m³`;
+
+    const N = 36, L = 0.2; // 20 cm square plate
+    const h = L / (N - 1);
+    const src = (qkW * 1000 * h * h) / kMat;
+    const T = new Float64Array(N * N);
+    const init = (TL + TR + 2 * TTB) / 4;
+    T.fill(init);
+
+    for (let i = 0; i < N; i++) {
+      T[i * N + 0] = TL;
+      T[i * N + (N - 1)] = TR;
+      T[0 * N + i] = TTB;
+      T[(N - 1) * N + i] = TTB;
+    }
+
+    const omega = 1.72;
+    for (let iter = 0; iter < 180; iter++) {
+      let maxDiff = 0;
+      for (let r = 1; r < N - 1; r++) {
+        for (let c = 1; c < N - 1; c++) {
+          const idx = r * N + c;
+          const gs = 0.25 * (T[idx - 1] + T[idx + 1] + T[idx - N] + T[idx + N] + src);
+          const next = T[idx] + omega * (gs - T[idx]);
+          const diff = Math.abs(next - T[idx]);
+          if (diff > maxDiff) maxDiff = diff;
+          T[idx] = next;
+        }
+      }
+      if (maxDiff < 1e-4) break;
+    }
+
+    let tMin = Infinity, tMax = -Infinity;
+    for (let i = 0; i < T.length; i++) {
+      if (T[i] < tMin) tMin = T[i];
+      if (T[i] > tMax) tMax = T[i];
+    }
+    const span = Math.max(1, tMax - tMin);
+    const W = feaCanvas.width, H = feaCanvas.height;
+    const img = feaCtx.createImageData(W, H);
+    const d = img.data;
+    for (let py = 0; py < H; py++) {
+      const r = Math.min(N - 1, Math.floor((py / H) * N));
+      for (let px = 0; px < W; px++) {
+        const c = Math.min(N - 1, Math.floor((px / W) * N));
+        const val = (T[r * N + c] - tMin) / span;
+        // Subtle isotherm lines every 12.5%
+        const iso = Math.abs((val * 8) - Math.round(val * 8)) < 0.045;
+        const [rr, gg, bb] = heatRGB(val);
+        const idx = (py * W + px) * 4;
+        d[idx] = iso ? Math.min(255, rr + 35) : rr;
+        d[idx + 1] = iso ? Math.min(255, gg + 35) : gg;
+        d[idx + 2] = iso ? Math.min(255, bb + 35) : bb;
+        d[idx + 3] = 255;
+      }
+    }
+    feaCtx.putImageData(img, 0, 0);
+
+    const tMid = T[Math.floor(N / 2) * N + Math.floor(N / 2)];
+    let fluxSum = 0;
+    for (let r = 1; r < N - 1; r++) {
+      fluxSum += -kMat * (T[r * N + 1] - T[r * N + 0]) / h;
+    }
+    const meanFlux = (fluxSum / (N - 2)) / 1000; // kW/m^2
+    document.getElementById('kFeaMax').textContent = `${tMax.toFixed(1)} K`;
+    document.getElementById('kFeaMid').textContent = `${tMid.toFixed(1)} K`;
+    document.getElementById('kFeaFlux').textContent = `${meanFlux.toFixed(1)} kW/m²`;
+  }
+
+  document.querySelectorAll('#feaMat .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#feaMat .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      kMat = parseFloat(btn.dataset.k);
+      solveFEA();
+    });
+  });
+  [inTL, inTR, inTTB, inQ].forEach(el => el.addEventListener('input', solveFEA));
+
+  // ===== 02: REGULAR-SOLUTION PHASE DIAGRAM =====
+  const R_GAS = 8.31446; // J/mol/K
+  const inOm = document.getElementById('inOm');
+  const inT = document.getElementById('inT');
+  const inX = document.getElementById('inX');
+
+  function binodalX(T, OmJ) {
+    const Tc = OmJ / (2 * R_GAS);
+    if (T >= Tc) return 0.5;
+    // Solve ln((1-x)/x) = Om*(1-2x)/(R*T) via bisection on (1e-6, 0.499999)
+    let lo = 1e-6, hi = 0.499999;
+    const f = x => Math.log((1 - x) / x) - (OmJ * (1 - 2 * x)) / (R_GAS * T);
+    for (let i = 0; i < 60; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (f(mid) > 0) lo = mid; else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function solvePhase() {
+    const Om = +inOm.value; // kJ/mol
+    const OmJ = Om * 1000;
+    const T = +inT.value;
+    const x0 = +inX.value;
+    document.getElementById('oOm').textContent = `${Om.toFixed(1)} kJ/mol`;
+    document.getElementById('oT').textContent = `${T} K`;
+    document.getElementById('oX').textContent = x0.toFixed(2);
+
+    const Tc = OmJ / (2 * R_GAS);
+    const xb = binodalX(T, OmJ);
+    const disc = 1 - T / Tc;
+    const xs = disc > 0 ? 0.5 * (1 - Math.sqrt(disc)) : 0.5;
+
+    document.getElementById('kTc').textContent = `${Math.round(Tc)} K`;
+    if (T >= Tc || x0 <= xb || x0 >= 1 - xb) {
+      document.getElementById('kRegime').textContent = 'Single phase';
+      document.getElementById('kRegSub').textContent = 'Homogeneous solid solution';
+      document.getElementById('kLever').textContent = '100% single';
+      document.getElementById('kBinodal').textContent = T >= Tc ? 'Above T_c' : `x_b = ${xb.toFixed(3)}, ${(1 - xb).toFixed(3)}`;
+    } else {
+      const isSpin = x0 > xs && x0 < 1 - xs;
+      document.getElementById('kRegime').textContent = isSpin ? 'Spinodal (unstable)' : 'Nucleation & growth';
+      document.getElementById('kRegSub').textContent = isSpin ? 'd²G/dx² < 0' : 'Metastable two-phase';
+      const fBeta = (x0 - xb) / (1 - 2 * xb);
+      const fAlpha = 1 - fBeta;
+      document.getElementById('kLever').textContent = `${(fAlpha * 100).toFixed(0)}% α · ${(fBeta * 100).toFixed(0)}% β`;
+      document.getElementById('kBinodal').textContent = `x_α=${xb.toFixed(2)}, x_β=${(1 - xb).toFixed(2)}`;
+    }
+
+    // Plot ΔG_mix(x)
+    const gSvg = document.getElementById('gSvg');
+    const pad = { l: 42, r: 14, t: 16, b: 28 }, W = 380, H = 210;
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const gFn = x => (R_GAS * T * (x * Math.log(x) + (1 - x) * Math.log(1 - x)) + OmJ * x * (1 - x)) / 1000;
+    const pts = [];
+    let gMin = 0, gMax = 0;
+    for (let i = 1; i < 100; i++) {
+      const x = i / 100;
+      const g = gFn(x);
+      pts.push([x, g]);
+      if (g < gMin) gMin = g;
+      if (g > gMax) gMax = g;
+    }
+    const yLo = Math.min(-1, gMin * 1.18), yHi = Math.max(0.5, gMax * 1.18);
+    const xG = x => pad.l + x * pw;
+    const yG = g => pad.t + ph - ((g - yLo) / (yHi - yLo)) * ph;
+
+    let gh = `<line x1="${pad.l}" y1="${yG(0)}" x2="${pad.l + pw}" y2="${yG(0)}" stroke="rgba(200,196,188,0.2)"/>`;
+    [0, 0.5, 1].forEach(x => {
+      gh += `<text x="${xG(x)}" y="${H - 8}" text-anchor="middle" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${x}</text>`;
+    });
+    gh += `<text x="${pad.l - 5}" y="${yG(0) + 3}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">0</text>`;
+    gh += `<text x="${pad.l - 5}" y="${pad.t + 8}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${yHi.toFixed(1)}</text>`;
+    gh += `<text x="${pad.l - 5}" y="${pad.t + ph}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${yLo.toFixed(1)}</text>`;
+
+    const pathG = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xG(p[0]).toFixed(1)},${yG(p[1]).toFixed(1)}`).join(' ');
+    gh += `<path d="${pathG}" fill="none" stroke="#e8520a" stroke-width="2.2"/>`;
+    if (T < Tc) {
+      const gb = gFn(xb);
+      gh += `<line x1="${xG(xb)}" y1="${yG(gb)}" x2="${xG(1 - xb)}" y2="${yG(gb)}" stroke="#4da3ff" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+      gh += `<circle cx="${xG(xb)}" cy="${yG(gb)}" r="3.5" fill="#4da3ff"/><circle cx="${xG(1 - xb)}" cy="${yG(gb)}" r="3.5" fill="#4da3ff"/>`;
+    }
+    gh += `<circle cx="${xG(x0)}" cy="${yG(gFn(x0))}" r="4.5" fill="#f0ede8" stroke="#e8520a" stroke-width="1.5"/>`;
+    gSvg.innerHTML = gh;
+
+    // Plot T-x diagram
+    const txSvg = document.getElementById('txSvg');
+    const tMaxPlot = Math.max(1600, Math.ceil(Tc / 200) * 200 + 200);
+    const yT = t => pad.t + ph - ((t - 200) / (tMaxPlot - 200)) * ph;
+    let th = '';
+    [400, 800, 1200, 1600].filter(v => v <= tMaxPlot).forEach(v => {
+      th += `<line x1="${pad.l}" y1="${yT(v)}" x2="${pad.l + pw}" y2="${yT(v)}" stroke="rgba(200,196,188,0.08)"/>`;
+      th += `<text x="${pad.l - 5}" y="${yT(v) + 3}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${v}</text>`;
+    });
+    [0, 0.5, 1].forEach(x => {
+      th += `<text x="${xG(x)}" y="${H - 8}" text-anchor="middle" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${x}</text>`;
+    });
+
+    // Binodal & spinodal curves
+    const bPts = [], sPts = [];
+    for (let i = 1; i < 100; i++) {
+      const x = i / 100;
+      if (Math.abs(x - 0.5) < 1e-4) {
+        bPts.push([0.5, Tc]);
+      } else {
+        const tb = (OmJ * (1 - 2 * x)) / (R_GAS * Math.log((1 - x) / x));
+        if (tb >= 200) bPts.push([x, tb]);
+      }
+      const ts = (2 * OmJ * x * (1 - x)) / R_GAS;
+      if (ts >= 200) sPts.push([x, ts]);
+    }
+    const dB = bPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xG(p[0]).toFixed(1)},${yT(p[1]).toFixed(1)}`).join(' ');
+    const dS = sPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xG(p[0]).toFixed(1)},${yT(p[1]).toFixed(1)}`).join(' ');
+    th += `<path d="${dB}" fill="none" stroke="#e8520a" stroke-width="2.2"/>`;
+    th += `<path d="${dS}" fill="none" stroke="#e2b86b" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    if (T < Tc && x0 > xb && x0 < 1 - xb) {
+      th += `<line x1="${xG(xb)}" y1="${yT(T)}" x2="${xG(1 - xb)}" y2="${yT(T)}" stroke="#4da3ff" stroke-width="1.5"/>`;
+    }
+    th += `<circle cx="${xG(x0)}" cy="${yT(T)}" r="4.5" fill="#f0ede8" stroke="#e8520a" stroke-width="1.5"/>`;
+    txSvg.innerHTML = th;
+  }
+
+  [inOm, inT, inX].forEach(el => el.addEventListener('input', solvePhase));
+
+  // ===== 03: ROSENTHAL 3D MOVING HEAT SOURCE =====
+  let alloy = { k: 21, a: 5.2e-6, tm: 1700, eta: 0.35 };
+  const amCanvas = document.getElementById('amCanvas');
+  const amCtx = amCanvas.getContext('2d');
+  const inPow = document.getElementById('inPow');
+  const inVel = document.getElementById('inVel');
+
+  function solveAM() {
+    const P = +inPow.value;
+    const v_mm = +inVel.value;
+    const v = v_mm * 1e-3; // m/s
+    const T0 = 300;
+    document.getElementById('oPow').textContent = `${P} W`;
+    document.getElementById('oVel').textContent = `${v_mm} mm/s`;
+
+    const W = amCanvas.width, H = amCanvas.height;
+    const img = amCtx.createImageData(W, H);
+    const d = img.data;
+    // Domain: x in [-0.7 mm, +0.2 mm], y in [-0.3 mm, +0.3 mm]
+    const xMin = -0.7e-3, xMax = 0.2e-3, yHalf = 0.3e-3;
+    const coeff = (alloy.eta * P) / (2 * Math.PI * alloy.k);
+
+    let maxY = 0, minX = 0, maxX = -1;
+    for (let py = 0; py < H; py++) {
+      const y = -yHalf + (py / (H - 1)) * (2 * yHalf);
+      for (let px = 0; px < W; px++) {
+        const x = xMin + (px / (W - 1)) * (xMax - xMin);
+        const R = Math.max(6e-6, Math.hypot(x, y));
+        const T = T0 + (coeff / R) * Math.exp((-v * (R + x)) / (2 * alloy.a));
+        if (T >= alloy.tm) {
+          if (Math.abs(y) > maxY) maxY = Math.abs(y);
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+        const norm = Math.min(1, (T - T0) / (alloy.tm * 1.45 - T0));
+        const nearMelt = Math.abs(T - alloy.tm) / alloy.tm < 0.045;
+        const [rr, gg, bb] = heatRGB(norm);
+        const idx = (py * W + px) * 4;
+        d[idx] = nearMelt ? 245 : rr;
+        d[idx + 1] = nearMelt ? 242 : gg;
+        d[idx + 2] = nearMelt ? 235 : bb;
+        d[idx + 3] = 255;
+      }
+    }
+    amCtx.putImageData(img, 0, 0);
+
+    const width_um = maxY * 2 * 1e6;
+    const len_um = maxX > minX ? (maxX - minX) * 1e6 : 0;
+    const ar = width_um > 0 ? len_um / width_um : 0;
+    // Centerline cooling rate at solidification tail: |dT/dt| = 2*pi*k*v*(Tm - T0)^2 / (eta * P)
+    const cool = (2 * Math.PI * alloy.k * v * Math.pow(alloy.tm - T0, 2)) / (alloy.eta * P);
+
+    document.getElementById('kAmW').textContent = `${Math.round(width_um)} µm`;
+    document.getElementById('kAmL').textContent = `${Math.round(len_um)} µm`;
+    document.getElementById('kAmAR').textContent = `L/W = ${ar.toFixed(1)}`;
+    document.getElementById('kAmCool').textContent = `${(cool / 1e5).toFixed(1)}×10⁵ K/s`;
+  }
+
+  document.querySelectorAll('#amAlloy .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#amAlloy .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      alloy = {
+        k: parseFloat(btn.dataset.k),
+        a: parseFloat(btn.dataset.a),
+        tm: parseFloat(btn.dataset.tm),
+        eta: parseFloat(btn.dataset.eta)
+      };
+      solveAM();
+    });
+  });
+  [inPow, inVel].forEach(el => el.addEventListener('input', solveAM));
+
+  solveFEA();
+  solvePhase();
+  solveAM();
+})();
+</script>
+</body>
+</html>

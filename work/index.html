@@ -205,16 +205,21 @@
         <p class="card-body">Interactive TPMS implicit-surface slice generator (gyroid, Schwartz-P, diamond), 3D STL renders from the five-stage DICOM-to-scaffold pipeline (V2 marching cubes reproduces Allevi <code>meniscus-flat.stl</code> within <strong>3.1% volume and passes 7/7 geometric checks</strong>; synthetic round trip, Research use only), and my UTEP / Keck Center additive-manufacturing and mechanical testing record.</p>
         <p class="card-skills">CAD / mesh generation · marching cubes · TPMS geometry · DICOM · trimesh · SimpleITK · Python</p>
       </a>
-      <a class="card wide" href="https://github.com/fabzy4L/DATA_ANALYTICS" target="_blank" rel="noopener">
-        <div class="card-top"><span class="card-name">CAD, FEA &amp; thermodynamics notebooks</span><span class="status repo">Public repo</span></div>
-        <p class="card-body">Parametric CAD scripting reference (<code>Freecad_Python.ipynb</code> covering Part, Sketcher and Mesh APIs), a FEniCS 2D heat-conduction finite-element template (<code>FEA.ipynb</code>, 32×32 unit square, unexecuted) and CaCl₂·2H₂O solution thermodynamics (<code>Molarity and Gibbs.Rmd</code>) in <code>DATA_ANALYTICS</code>. Planned follow-ons in the engineering track cover AM moving heat-source conduction, porosity-driven fatigue and regular-solution phase diagrams.</p>
-        <p class="card-skills">FreeCAD Python · FEniCS FEA · heat conduction · solution thermodynamics · phase diagrams · R · Python</p>
+      <a class="card wide" href="../fea-thermo/">
+        <div class="card-top"><span class="card-name">FEA, phase diagrams &amp; AM thermal models</span><span class="status live">Live</span></div>
+        <p class="card-body">Three interactive browser solvers companion to <code>DATA_ANALYTICS</code> (<code>FEA.ipynb</code>, <code>Freecad_Python.ipynb</code>, <code>Molarity and Gibbs.Rmd</code>): a <strong>2D steady-state Poisson heat-conduction solver</strong> (36×36 SOR grid for 304L, 6061 Al and Ti-6Al-4V), a <strong>regular-solution Gibbs free-energy and T–x miscibility-gap explorer</strong> with binodal, spinodal and lever-rule readouts, and an <strong>analytical 3D Rosenthal laser melt-pool model</strong> for metal additive manufacturing.</p>
+        <p class="card-skills">2D heat FEA · regular-solution thermodynamics · phase diagrams · Rosenthal AM · FreeCAD Python · FEniCS</p>
       </a>
-      <div class="card wide">
-        <div class="card-top"><span class="card-name">Extrusion bioprinter build</span><span class="status planned">Design · On hold</span></div>
-        <p class="card-body">Two-machine mechanical architecture separating part fabrication from sterile printing: a separate PETG/ASA printer (Sovol SV08 or Prusa CORE One+) produces structural mounts, while a Creality Ender 3 V3 SE running open Marlin firmware takes an Allstruder syringe pump extruder (Tr8×8 leadscrew, MGN9C linear rail, 2:1 2GT belt drive) for biosafety-cabinet work. Target cell-free benchmark: matching the published 141.8 ± 15.6 µm collagen filament width on a 30 G needle before introducing cells.</p>
+      <a class="card wide" href="../bioprinter/">
+        <div class="card-top"><span class="card-name">Extrusion bioprinter kinematics &amp; G-code</span><span class="status live">Live</span></div>
+        <p class="card-body">Interactive syringe-pump kinematics and Marlin G-code generator for the two-machine mechanical build (PETG/ASA parts printer + Creality Ender 3 V3 SE running open Marlin with an Allstruder syringe pump: Tr8×8 leadscrew, MGN9C linear rail, 2:1 2GT belt). Computes exact <strong>Marlin M92 E-steps, nL/microstep resolution, and filament diameter vs print speed</strong> against the 141.8 ± 15.6 µm FRESH collagen benchmark. Hardware build on hold.</p>
         <p class="card-skills">mechanical design · linear motion · Marlin firmware · G-code · syringe extrusion · FRESH bioprinting</p>
-      </div>
+      </a>
+      <a class="card wide" href="../nand-cpu/">
+        <div class="card-top"><span class="card-name">Discrete CPU · NAND to FPGA</span><span class="status live">Live</span></div>
+        <p class="card-body">Interactive bottom-up digital logic workbench: trace live signal propagation through <strong>NOT, AND, OR and XOR gates synthesized strictly from NAND primitives</strong>, then exercise the <strong>16-bit Hack ALU</strong> across all 6 control bits (<code>zx, nx, zy, ny, f, no</code>) with live two's-complement output, status flags and synthesizable Verilog targeting a Tang Nano 9K FPGA.</p>
+        <p class="card-skills">digital logic · NAND synthesis · 16-bit ALU · Verilog · FPGA · computer architecture</p>
+      </a>
       <div class="card wide">
         <div class="card-top"><span class="card-name">Aerial net scout</span><span class="status planned">Spec</span></div>
         <p class="card-body">System plan and build guide for a low-cost autonomous scouting drone built around ESP32, ArduPilot and custom CAD enclosures. Hardware, firmware and mission scripts are specified; fabrication has not started.</p>
@@ -224,11 +229,6 @@
         <div class="card-top"><span class="card-name">Phoenix voice satellites</span><span class="status planned">Config · Untested</span></div>
         <p class="card-body">Local-first room voice satellites based on ESP32-S3, INMP441 microphone and MAX98357A audio amp running ESPHome, routed through Home Assistant (Whisper and Piper) to a desktop Ollama instance with no cloud dependency. Configuration YAML is drafted; bench bring-up pending parts.</p>
         <p class="card-skills">ESP32-S3 · ESPHome · Home Assistant · Whisper · Piper · Ollama</p>
-      </div>
-      <div class="card wide">
-        <div class="card-top"><span class="card-name">Discrete CPU · NAND to FPGA</span><span class="status planned">Planned</span></div>
-        <p class="card-body">Bottom-up computer architecture track progressing from Nand2Tetris logic gates through ALU and CPU, rebuilt in Digital, exported to Verilog and targeted at a Tang Nano 9K FPGA.</p>
-        <p class="card-skills">digital logic · Verilog · FPGA · computer architecture</p>
       </div>
     </div>
   </section>

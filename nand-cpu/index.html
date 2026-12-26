@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discrete CPU · NAND to FPGA Workbench · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive NAND-to-logic gate explorer and 16-bit Hack ALU simulator with live control bits, status flags, and Tang Nano 9K Verilog." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); border: 1px dashed var(--hair); padding: 5px 10px; border-radius: 5px; }
+
+    h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 740px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.3rem; }
+
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .bit-btn { background: var(--surface); color: var(--text-muted); border: 1px solid var(--hair); border-radius: 6px; padding: 8px 14px; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.1em; cursor: pointer; transition: all 0.15s; }
+    .bit-btn.high { background: rgba(232,82,10,0.2); border-color: var(--accent); color: var(--ink); }
+
+    .viz-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; margin-top: 12px; }
+    svg.plot { width: 100%; height: auto; display: block; }
+
+    /* ALU Controls */
+    .alu-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 520px) { .alu-inputs { grid-template-columns: 1fr; } }
+    .num-field label { display: block; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+    .num-field input { width: 100%; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; padding: 8px 10px; color: var(--ink); font-family: var(--mono); font-size: 15px; }
+    .bin-row { font-family: var(--mono); font-size: 12px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.08em; }
+
+    .ctrl-bits { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px 14px; }
+    .kpi-label { font-family: var(--pixel); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 20px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-family: var(--mono); }
+    .kpi.hi .kpi-val { color: var(--accent); }
+
+    pre.code { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--text-soft); overflow-x: auto; margin-top: 14px; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 560px; line-height: 1.5; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <span class="repo-pill">Nand2Tetris → Digital → Verilog → Tang Nano 9K</span>
+    </div>
+    <h1>Discrete CPU · NAND to FPGA</h1>
+    <p class="sub">Universal NAND synthesis · 16-bit Hack ALU · Synthesizable Verilog</p>
+    <p class="lede">
+      Interactive workbench for my bottom-up computer architecture track: synthesizing elementary logic
+      gates strictly from <strong>universal NAND gates</strong>, exercising the <strong>16-bit Hack ALU</strong>
+      across all 6 control bits, and mapping the exact datapath to Verilog for a Tang Nano 9K FPGA.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <!-- 01: NAND GATE WORKBENCH -->
+  <section aria-labelledby="h-nand">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-nand">Universal NAND gate synthesis</h2></div>
+    <p class="s-intro">Toggle inputs A and B to trace live signal propagation (orange = HIGH 1, muted = LOW 0) through gates built exclusively from NAND primitives.</p>
+
+    <div class="panel">
+      <div class="pill-row" id="gatePills">
+        <button class="pill active" data-gate="not">NOT (1 NAND)</button>
+        <button class="pill" data-gate="and">AND (2 NANDs)</button>
+        <button class="pill" data-gate="or">OR (3 NANDs)</button>
+        <button class="pill" data-gate="xor">XOR (4 NANDs)</button>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="bit-btn high" id="btnA">A = 1</button>
+        <button class="bit-btn" id="btnB">B = 0</button>
+        <span id="gateEq" style="font-family:var(--mono); font-size:13px; color:var(--text-soft); margin-left:6px;"></span>
+      </div>
+      <div class="viz-box">
+        <svg id="gateSvg" class="plot" viewBox="0 0 600 175" role="img" aria-label="Interactive NAND logic gate schematic"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02: 16-BIT HACK ALU -->
+  <section aria-labelledby="h-alu">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-alu">16-bit Hack ALU simulator &amp; Verilog</h2></div>
+    <p class="s-intro">Six control bits (<code>zx, nx, zy, ny, f, no</code>) implement all 18 Hack CPU arithmetic and bitwise operations with zero instruction decoder overhead. Toggle any control bit or pick a standard mnemonic.</p>
+
+    <div class="panel">
+      <div class="pill-row" id="aluPresets">
+        <button class="pill active" data-bits="000010">X + Y</button>
+        <button class="pill" data-bits="010011">X − Y</button>
+        <button class="pill" data-bits="000111">Y − X</button>
+        <button class="pill" data-bits="000000">X &amp; Y</button>
+        <button class="pill" data-bits="010101">X | Y</button>
+        <button class="pill" data-bits="011111">X + 1</button>
+        <button class="pill" data-bits="001101">!X</button>
+        <button class="pill" data-bits="001111">−X</button>
+      </div>
+
+      <div class="alu-inputs">
+        <div class="num-field">
+          <label for="inX">16-bit signed X (−32768 to 32767)</label>
+          <input id="inX" type="number" min="-32768" max="32767" value="42" />
+          <div class="bin-row" id="binX"></div>
+        </div>
+        <div class="num-field">
+          <label for="inY">16-bit signed Y (−32768 to 32767)</label>
+          <input id="inY" type="number" min="-32768" max="32767" value="15" />
+          <div class="bin-row" id="binY"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-bits" id="ctrlBits">
+        <button class="bit-btn" data-bit="zx">zx = 0</button>
+        <button class="bit-btn" data-bit="nx">nx = 0</button>
+        <button class="bit-btn" data-bit="zy">zy = 0</button>
+        <button class="bit-btn" data-bit="ny">ny = 0</button>
+        <button class="bit-btn high" data-bit="f">f = 1</button>
+        <button class="bit-btn" data-bit="no">no = 0</button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi hi">
+          <div class="kpi-label">Output (signed dec)</div>
+          <div class="kpi-val" id="kOutDec">57</div>
+          <div class="kpi-sub" id="kOutHex">0x0039</div>
+        </div>
+        <div class="kpi" style="grid-column: span 2;">
+          <div class="kpi-label">16-bit binary output (two's complement)</div>
+          <div class="kpi-val" id="kOutBin" style="font-size:15px; letter-spacing:0.08em;">0000 0000 0011 1001</div>
+          <div class="kpi-sub" id="kFlags">zr = 0 · ng = 0</div>
+        </div>
+      </div>
+
+      <pre class="code">module hack_alu (
+  input  wire [15:0] x, y,
+  input  wire        zx, nx, zy, ny, f, no,
+  output wire [15:0] out,
+  output wire        zr, ng
+);
+  wire [15:0] x1 = zx ? 16'd0 : x;
+  wire [15:0] x2 = nx ? ~x1   : x1;
+  wire [15:0] y1 = zy ? 16'd0 : y;
+  wire [15:0] y2 = ny ? ~y1   : y1;
+  wire [15:0] r  = f  ? (x2 + y2) : (x2 &amp; y2);
+  assign out = no ? ~r : r;
+  assign zr  = (out == 16'd0);
+  assign ng  = out[15];
+endmodule</pre>
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">Digital design study track targeting a Tang Nano 9K FPGA (Gowin GW1NR-9). Exact two's-complement 16-bit Hack ALU logic.</span>
+    <div class="foot-links">
+      <a href="../bioprinter/">← Bioprinter</a>
+      <a href="../reentry/">Reentry →</a>
+      <a href="../work/">Work</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  // ===== 01: NAND GATE WORKBENCH =====
+  let A = 1, B = 0, gate = 'not';
+  const nand = (a, b) => (a & b) ? 0 : 1;
+  const col = v => v ? '#e8520a' : '#4a4742';
+
+  function drawNand(x, y, label) {
+    return `<path d="M${x},${y-18} L${x+20},${y-18} A18,18 0 0,1 ${x+20},${y+18} L${x},${y+18} Z" fill="#181715" stroke="#c8c4bc" stroke-width="1.4"/>
+            <circle cx="${x+42}" cy="${y}" r="4" fill="#181715" stroke="#c8c4bc" stroke-width="1.4"/>
+            <text x="${x+16}" y="${y+3}" text-anchor="middle" fill="#948f87" font-family="Silkscreen, monospace" font-size="7.5">${label}</text>`;
+  }
+
+  function renderGate() {
+    const svg = document.getElementById('gateSvg');
+    const btnB = document.getElementById('btnB');
+    btnB.style.opacity = gate === 'not' ? '0.35' : '1';
+    let html = '', out = 0, eq = '';
+
+    if (gate === 'not') {
+      out = nand(A, A);
+      eq = `NOT(A) = NAND(A, A) = ${out}`;
+      html += `<line x1="70" y1="88" x2="170" y2="88" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="170" y1="78" x2="220" y2="78" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="170" y1="98" x2="220" y2="98" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="170" y1="78" x2="170" y2="98" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += drawNand(220, 88, 'N1');
+      html += `<line x1="266" y1="88" x2="510" y2="88" stroke="${col(out)}" stroke-width="2.5"/>`;
+      html += `<text x="45" y="92" fill="${col(A)}" font-family="Silkscreen, monospace" font-size="11">A=${A}</text>`;
+      html += `<text x="525" y="92" fill="${col(out)}" font-family="Silkscreen, monospace" font-size="11">OUT=${out}</text>`;
+    } else if (gate === 'and') {
+      const n1 = nand(A, B);
+      out = nand(n1, n1);
+      eq = `AND(A,B) = NAND(NAND(A,B), NAND(A,B)) = ${out}`;
+      html += `<line x1="70" y1="68" x2="160" y2="68" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="70" y1="108" x2="160" y2="108" stroke="${col(B)}" stroke-width="2.5"/>`;
+      html += `<line x1="160" y1="68" x2="160" y2="78" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="160" y1="108" x2="160" y2="98" stroke="${col(B)}" stroke-width="2.5"/>`;
+      html += `<line x1="160" y1="78" x2="190" y2="78" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="160" y1="98" x2="190" y2="98" stroke="${col(B)}" stroke-width="2.5"/>`;
+      html += drawNand(190, 88, 'N1');
+      html += `<line x1="236" y1="88" x2="320" y2="88" stroke="${col(n1)}" stroke-width="2.5"/>`;
+      html += `<line x1="320" y1="78" x2="355" y2="78" stroke="${col(n1)}" stroke-width="2.5"/>`;
+      html += `<line x1="320" y1="98" x2="355" y2="98" stroke="${col(n1)}" stroke-width="2.5"/>`;
+      html += `<line x1="320" y1="78" x2="320" y2="98" stroke="${col(n1)}" stroke-width="2.5"/>`;
+      html += drawNand(355, 88, 'N2');
+      html += `<line x1="401" y1="88" x2="510" y2="88" stroke="${col(out)}" stroke-width="2.5"/>`;
+      html += `<text x="38" y="72" fill="${col(A)}" font-family="Silkscreen, monospace" font-size="11">A=${A}</text>`;
+      html += `<text x="38" y="112" fill="${col(B)}" font-family="Silkscreen, monospace" font-size="11">B=${B}</text>`;
+      html += `<text x="522" y="92" fill="${col(out)}" font-family="Silkscreen, monospace" font-size="11">OUT=${out}</text>`;
+    } else if (gate === 'or') {
+      const na = nand(A, A), nb = nand(B, B);
+      out = nand(na, nb);
+      eq = `OR(A,B) = NAND(NAND(A,A), NAND(B,B)) = ${out}`;
+      html += `<line x1="70" y1="50" x2="170" y2="50" stroke="${col(A)}" stroke-width="2.5"/>`;
+      html += `<line x1="70" y1="125" x2="170" y2="125" stroke="${col(B)}" stroke-width="2.5"/>`;
+      html += drawNand(170, 50, 'N1');
+      html += drawNand(170, 125, 'N2');
+      html += `<polyline points="216,50 310,50 310,78 355,78" fill="none" stroke="${col(na)}" stroke-width="2.5"/>`;
+      html += `<polyline points="216,125 310,125 310,98 355,98" fill="none" stroke="${col(nb)}" stroke-width="2.5"/>`;
+      html += drawNand(355, 88, 'N3');
+      html += `<line x1="401" y1="88" x2="510" y2="88" stroke="${col(out)}" stroke-width="2.5"/>`;
+      html += `<text x="38" y="54" fill="${col(A)}" font-family="Silkscreen, monospace" font-size="11">A=${A}</text>`;
+      html += `<text x="38" y="129" fill="${col(B)}" font-family="Silkscreen, monospace" font-size="11">B=${B}</text>`;
+      html += `<text x="522" y="92" fill="${col(out)}" font-family="Silkscreen, monospace" font-size="11">OUT=${out}</text>`;
+    } else {
+      const n1 = nand(A, B);
+      const n2 = nand(A, n1);
+      const n3 = nand(B, n1);
+      out = nand(n2, n3);
+      eq = `XOR(A,B) = NAND(NAND(A,N1), NAND(B,N1)) = ${out}`;
+      html += `<polyline points="68,42 260,42" fill="none" stroke="${col(A)}" stroke-width="2.2"/>`;
+      html += `<polyline points="110,42 110,78 140,78" fill="none" stroke="${col(A)}" stroke-width="2.2"/>`;
+      html += `<polyline points="68,132 260,132" fill="none" stroke="${col(B)}" stroke-width="2.2"/>`;
+      html += `<polyline points="110,132 110,98 140,98" fill="none" stroke="${col(B)}" stroke-width="2.2"/>`;
+      html += drawNand(140, 88, 'N1');
+      html += `<polyline points="186,88 230,88 230,60 260,60" fill="none" stroke="${col(n1)}" stroke-width="2.2"/>`;
+      html += `<polyline points="230,88 230,115 260,115" fill="none" stroke="${col(n1)}" stroke-width="2.2"/>`;
+      html += drawNand(260, 50, 'N2');
+      html += drawNand(260, 125, 'N3');
+      html += `<polyline points="306,50 365,50 365,78 400,78" fill="none" stroke="${col(n2)}" stroke-width="2.2"/>`;
+      html += `<polyline points="306,125 365,125 365,98 400,98" fill="none" stroke="${col(n3)}" stroke-width="2.2"/>`;
+      html += drawNand(400, 88, 'N4');
+      html += `<line x1="446" y1="88" x2="515" y2="88" stroke="${col(out)}" stroke-width="2.5"/>`;
+      html += `<text x="34" y="46" fill="${col(A)}" font-family="Silkscreen, monospace" font-size="11">A=${A}</text>`;
+      html += `<text x="34" y="136" fill="${col(B)}" font-family="Silkscreen, monospace" font-size="11">B=${B}</text>`;
+      html += `<text x="524" y="92" fill="${col(out)}" font-family="Silkscreen, monospace" font-size="11">OUT=${out}</text>`;
+    }
+
+    document.getElementById('gateEq').textContent = eq;
+    svg.innerHTML = html;
+  }
+
+  document.getElementById('btnA').addEventListener('click', e => {
+    A = A ? 0 : 1;
+    e.target.textContent = `A = ${A}`;
+    e.target.classList.toggle('high', !!A);
+    renderGate();
+  });
+  document.getElementById('btnB').addEventListener('click', e => {
+    B = B ? 0 : 1;
+    e.target.textContent = `B = ${B}`;
+    e.target.classList.toggle('high', !!B);
+    renderGate();
+  });
+  document.querySelectorAll('#gatePills .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#gatePills .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gate = btn.dataset.gate;
+      renderGate();
+    });
+  });
+
+  // ===== 02: 16-BIT HACK ALU =====
+  const bits = { zx: 0, nx: 0, zy: 0, ny: 0, f: 1, no: 0 };
+  const toU16 = v => ((v % 65536) + 65536) % 65536;
+  const toS16 = u => (u >= 32768 ? u - 65536 : u);
+  const fmtBin16 = u => u.toString(2).padStart(16, '0').replace(/(.{4})/g, '$1 ').trim();
+
+  function renderALU() {
+    const xRaw = parseInt(document.getElementById('inX').value, 10) || 0;
+    const yRaw = parseInt(document.getElementById('inY').value, 10) || 0;
+    const x = toU16(xRaw), y = toU16(yRaw);
+    document.getElementById('binX').textContent = fmtBin16(x);
+    document.getElementById('binY').textContent = fmtBin16(y);
+
+    let x1 = bits.zx ? 0 : x;
+    let x2 = bits.nx ? (~x1 & 0xFFFF) : x1;
+    let y1 = bits.zy ? 0 : y;
+    let y2 = bits.ny ? (~y1 & 0xFFFF) : y1;
+    let r = bits.f ? ((x2 + y2) & 0xFFFF) : (x2 & y2);
+    let out = bits.no ? (~r & 0xFFFF) : r;
+    const sOut = toS16(out);
+    const zr = out === 0 ? 1 : 0;
+    const ng = (out & 0x8000) ? 1 : 0;
+
+    document.getElementById('kOutDec').textContent = `${sOut}`;
+    document.getElementById('kOutHex').textContent = `0x${out.toString(16).toUpperCase().padStart(4, '0')}`;
+    document.getElementById('kOutBin').textContent = fmtBin16(out);
+    document.getElementById('kFlags').textContent = `zr = ${zr} (${zr ? 'zero' : 'non-zero'}) · ng = ${ng} (${ng ? 'negative' : 'non-negative'})`;
+
+    document.querySelectorAll('#ctrlBits .bit-btn').forEach(btn => {
+      const k = btn.dataset.bit;
+      btn.textContent = `${k} = ${bits[k]}`;
+      btn.classList.toggle('high', !!bits[k]);
+    });
+  }
+
+  document.querySelectorAll('#ctrlBits .bit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.bit;
+      bits[k] = bits[k] ? 0 : 1;
+      document.querySelectorAll('#aluPresets .pill').forEach(b => b.classList.remove('active'));
+      renderALU();
+    });
+  });
+
+  document.querySelectorAll('#aluPresets .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#aluPresets .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const s = btn.dataset.bits;
+      ['zx', 'nx', 'zy', 'ny', 'f', 'no'].forEach((k, i) => { bits[k] = parseInt(s[i], 10); });
+      renderALU();
+    });
+  });
+
+  document.getElementById('inX').addEventListener('input', renderALU);
+  document.getElementById('inY').addEventListener('input', renderALU);
+
+  renderGate();
+  renderALU();
+})();
+</script>
+</body>
+</html>
