@@ -119,7 +119,8 @@
 
     <div class="panel">
       <div class="pill-row" id="syrPills">
-        <button class="pill active" data-id="4.78" data-vol="1">BD 1 mL (4.78 mm ID)</button>
+        <button class="pill active" data-id="4.61" data-vol="1">Hamilton 1 mL glass (4.61 mm ID)</button>
+        <button class="pill" data-id="4.78" data-vol="1">BD 1 mL (4.78 mm ID)</button>
         <button class="pill" data-id="8.66" data-vol="3">BD 3 mL (8.66 mm ID)</button>
         <button class="pill" data-id="12.06" data-vol="5">BD 5 mL (12.06 mm ID)</button>
         <button class="pill" data-id="14.50" data-vol="10">BD 10 mL (14.50 mm ID)</button>
@@ -203,7 +204,7 @@
 
 <script>
 (function() {
-  let syrID = 4.78, syrVol = 1;
+  let syrID = 4.61, syrVol = 1;
   let lead = 8, ratio = 2;
   const inV = document.getElementById('inV');
   const inDf = document.getElementById('inDf');
@@ -283,7 +284,7 @@
     // G-code output
     document.getElementById('gcodeOut').textContent =
 `; Ender 3 V3 SE + Allstruder (${syrVol} mL syringe, ID ${syrID} mm, Tr8x${lead}, ${ratio}:1, 1/${ms})
-M302 S0                  ; allow cold extrusion (no heated nozzle)
+M302 P1                  ; allow cold extrusion (no heated nozzle)
 M92 E${stepsPerMmPlunger.toFixed(2)}            ; steps/mm plunger (${m92Slicer.toFixed(1)} if 1.75mm slicer scale)
 M201 X500 Y${yAcc} Z100 E10  ; cap Y accel for liquid FRESH support bath
 M204 P${yAcc} T${Math.min(400, yAcc * 2)}           ; print and travel acceleration

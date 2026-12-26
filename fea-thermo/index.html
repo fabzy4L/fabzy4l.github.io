@@ -110,10 +110,9 @@
     <h1>FEA, phase diagrams &amp; AM thermal models</h1>
     <p class="sub">2D Poisson heat conduction · Regular-solution thermodynamics · Rosenthal laser melt pool</p>
     <p class="lede">
-      Three browser-side engineering solvers built from the governing equations behind my
-      <strong>DATA_ANALYTICS</strong> FEA and thermodynamics notebooks and my UTEP additive-manufacturing
-      and metallurgy background. Adjust boundary conditions, interaction energy, or laser scan parameters
-      to inspect the resulting fields in real time.
+      Three standalone browser-side engineering solvers built from the governing equations behind
+      conduction heat transfer, alloy thermodynamics, and laser additive manufacturing. Adjust boundary
+      conditions, interaction energy, or scan parameters to inspect the resulting fields in real time.
     </p>
   </header>
 
@@ -122,7 +121,7 @@
   <!-- 01: 2D HEAT CONDUCTION -->
   <section aria-labelledby="h-fea">
     <div class="s-head"><span class="s-num">01</span><h2 id="h-fea">2D steady-state heat conduction solver</h2></div>
-    <p class="s-intro">Interactive finite-difference companion to <code>FEA.ipynb</code> (32×32 unit square): solves −k∇²T = q̇ via successive over-relaxation (SOR) to residual &lt; 10⁻⁴ K on a 36×36 grid with Dirichlet boundary temperatures and uniform volumetric heat generation.</p>
+    <p class="s-intro">Interactive finite-difference solver on a 36×36 unit square: solves −k∇²T = q̇ via successive over-relaxation (SOR) to residual &lt; 10⁻⁴ K with Dirichlet boundary temperatures and uniform volumetric heat generation.</p>
 
     <div class="panel">
       <div class="split">
@@ -134,7 +133,7 @@
           <div class="pill-row" id="feaMat">
             <button class="pill active" data-k="16">304L Steel (16 W/m·K)</button>
             <button class="pill" data-k="167">6061 Al (167 W/m·K)</button>
-            <button class="pill" data-k="7">Ti-6Al-4V (7 W/m·K)</button>
+            <button class="pill" data-k="7">Ti-6Al-4V RT (7 W/m·K)</button>
           </div>
           <div class="slider-grid">
             <div class="s-ctrl">
@@ -242,7 +241,7 @@
         <div>
           <div class="pill-row" id="amAlloy">
             <button class="pill active" data-k="21" data-a="5.2e-6" data-tm="1700" data-eta="0.35">316L / 304L (T_m 1,700 K)</button>
-            <button class="pill" data-k="16" data-a="6.5e-6" data-tm="1933" data-eta="0.40">Ti-6Al-4V (T_m 1,933 K)</button>
+            <button class="pill" data-k="16" data-a="6.5e-6" data-tm="1933" data-eta="0.40">Ti-6Al-4V high-T (k 16, T_m 1,933 K)</button>
             <button class="pill" data-k="167" data-a="6.9e-5" data-tm="925" data-eta="0.22">6061 Al (T_m 925 K)</button>
           </div>
           <div class="slider-grid">
@@ -342,7 +341,7 @@
     }
 
     const omega = 1.72;
-    for (let iter = 0; iter < 180; iter++) {
+    for (let iter = 0; iter < 400; iter++) {
       let maxDiff = 0;
       for (let r = 1; r < N - 1; r++) {
         for (let c = 1; c < N - 1; c++) {
