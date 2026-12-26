@@ -789,58 +789,72 @@
     <div class="s-head"><span class="s-num">05</span><h2>Docking and immune kinetics</h2></div>
     <p>
       Rigid-body docking in HDOCKlite v1.1 (4,392 models per target, using the AlphaFold2
-      rank-1 structure of v3_optimized) placed every receptor past its prespecified threshold
-      (ΔG ≈ HDOCK score / 30): TLR4/MD-2 (3FXI) at −9.59 kcal/mol, HLA-A*02:01 (1HHH) at −9.46,
-      HLA-DR1 (1DLH) at −10.91 and IgG2a Fab (1IGT) at −11.05.
+      rank-1 structure of v3_optimized) placed every receptor past its prespecified threshold.
+      HDOCK scores are arbitrary units from a knowledge-based potential, not free energies:
+      TLR4/MD-2 (3FXI) at −287.59, HLA-A*02:01 (1HHH) at −283.83, HLA-DR1 (1DLH) at
+      −327.22 and IgG2a Fab (1IGT) at −331.36, giving HDOCK confidence scores of 0.940,
+      0.936, 0.972 and 0.974.
     </p>
     <div class="scroller"><svg viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="HDOCKlite predicted binding free energy across four immune receptor targets">
 <circle cx="185" cy="20" r="4.5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.2"/>
-<text x="197" y="24" class="ax">TOP-1 MODEL ΔG</text>
+<text x="197" y="24" class="ax">TOP-1 SCORE</text>
 <circle cx="342" cy="20" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"/>
-<text x="354" y="24" class="ax">MEAN TOP-5 ΔG</text>
+<text x="354" y="24" class="ax">MEAN TOP-5 SCORE</text>
 <line x1="485" y1="20" x2="505" y2="20" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
 <text x="513" y="24" class="ax">TARGET GATE</text>
 <line x1="185.0" y1="36" x2="185.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="185.0" y="207" text-anchor="middle" class="ax">-12</text>
+<text x="185.0" y="207" text-anchor="middle" class="ax">-360</text>
 <line x1="270.0" y1="36" x2="270.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="270.0" y="207" text-anchor="middle" class="ax">-10</text>
+<text x="270.0" y="207" text-anchor="middle" class="ax">-300</text>
 <line x1="355.0" y1="36" x2="355.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="355.0" y="207" text-anchor="middle" class="ax">-8</text>
+<text x="355.0" y="207" text-anchor="middle" class="ax">-240</text>
 <line x1="440.0" y1="36" x2="440.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="440.0" y="207" text-anchor="middle" class="ax">-6</text>
+<text x="440.0" y="207" text-anchor="middle" class="ax">-180</text>
 <line x1="525.0" y1="36" x2="525.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="525.0" y="207" text-anchor="middle" class="ax">-4</text>
+<text x="525.0" y="207" text-anchor="middle" class="ax">-120</text>
 <line x1="610.0" y1="36" x2="610.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
-<text x="610.0" y="207" text-anchor="middle" class="ax">-2</text>
+<text x="610.0" y="207" text-anchor="middle" class="ax">-60</text>
 <line x1="695.0" y1="36" x2="695.0" y2="190" stroke="rgba(200,196,188,0.07)"/>
 <text x="695.0" y="207" text-anchor="middle" class="ax">0</text>
-<text x="440.0" y="224" text-anchor="middle" class="ax">APPROX. ΔG = HDOCK SCORE / 30 (kcal/mol) · MORE NEGATIVE = STRONGER</text>
+<text x="440.0" y="224" text-anchor="middle" class="ax">HDOCK DOCKING SCORE (ARBITRARY UNITS) · MORE NEGATIVE = STRONGER</text>
 <text x="173" y="60" text-anchor="end" class="lig focus">TLR4/MD-2</text>
 <line x1="287.4" y1="56" x2="695.0" y2="56" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
-<line x1="355.0" y1="45" x2="355.0" y2="67" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
-<circle cx="295.9" cy="56" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>TLR4/MD-2 mean top-5: -9.39 kcal/mol</title></circle>
-<circle cx="287.4" cy="56" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>TLR4/MD-2 (RS09 adjuvant) top-1: -9.59 kcal/mol · score -287.59</title></circle>
-<text x="277.4" y="60" text-anchor="end" class="val" fill="#e8520a">-9.59</text>
+<line x1="411.7" y1="45" x2="411.7" y2="67" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="295.9" cy="56" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>TLR4/MD-2 mean top-5 score: -281.70</title></circle>
+<circle cx="287.4" cy="56" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>TLR4/MD-2 (RS09 adjuvant) top-1 score -287.59 · confidence 0.940</title></circle>
+<text x="277.4" y="60" text-anchor="end" class="val" fill="#e8520a">-287.59</text>
 <text x="173" y="98" text-anchor="end" class="lig focus">HLA-A*02:01</text>
 <line x1="292.9" y1="94" x2="695.0" y2="94" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
-<line x1="355.0" y1="83" x2="355.0" y2="105" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
-<circle cx="302.7" cy="94" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-A*02:01 mean top-5: -9.23 kcal/mol</title></circle>
-<circle cx="292.9" cy="94" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-A*02:01 (RLFRKSNLK / LPFNDGVYF) top-1: -9.46 kcal/mol · score -283.83</title></circle>
-<text x="282.9" y="98" text-anchor="end" class="val" fill="#e8520a">-9.46</text>
+<line x1="411.7" y1="83" x2="411.7" y2="105" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="302.7" cy="94" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-A*02:01 mean top-5 score: -276.90</title></circle>
+<circle cx="292.9" cy="94" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-A*02:01 (RLFRKSNLK / LPFNDGVYF) top-1 score -283.83 · confidence 0.936</title></circle>
+<text x="282.9" y="98" text-anchor="end" class="val" fill="#e8520a">-283.83</text>
 <text x="173" y="136" text-anchor="end" class="lig focus">HLA-DR1</text>
 <line x1="231.3" y1="132" x2="695.0" y2="132" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
-<line x1="355.0" y1="121" x2="355.0" y2="143" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
-<circle cx="262.4" cy="132" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-DR1 mean top-5: -10.18 kcal/mol</title></circle>
-<circle cx="231.3" cy="132" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-DR1 (QTLLALHRSYLTPGD) top-1: -10.91 kcal/mol · score -327.22</title></circle>
-<text x="221.3" y="136" text-anchor="end" class="val" fill="#e8520a">-10.91</text>
+<line x1="411.7" y1="121" x2="411.7" y2="143" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="262.4" cy="132" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>HLA-DR1 mean top-5 score: -305.40</title></circle>
+<circle cx="231.3" cy="132" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>HLA-DR1 (QTLLALHRSYLTPGD) top-1 score -327.22 · confidence 0.972</title></circle>
+<text x="221.3" y="136" text-anchor="end" class="val" fill="#e8520a">-327.22</text>
 <text x="173" y="174" text-anchor="end" class="lig focus">IgG2a Fab</text>
 <line x1="225.4" y1="170" x2="695.0" y2="170" stroke="#e8520a" stroke-width="1.5" opacity="0.45"/>
-<line x1="397.5" y1="159" x2="397.5" y2="181" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
-<circle cx="263.6" cy="170" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>IgG2a Fab mean top-5: -10.15 kcal/mol</title></circle>
-<circle cx="225.4" cy="170" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>IgG2a Fab (Surface epitopes) top-1: -11.05 kcal/mol · score -331.36</title></circle>
-<text x="215.4" y="174" text-anchor="end" class="val" fill="#e8520a">-11.05</text>
+<line x1="411.7" y1="159" x2="411.7" y2="181" stroke="#e8520a" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
+<circle cx="263.6" cy="170" r="4" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.1"><title>IgG2a Fab mean top-5 score: -304.50</title></circle>
+<circle cx="225.4" cy="170" r="5.2" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"><title>IgG2a Fab (Surface epitopes) top-1 score -331.36 · confidence 0.974</title></circle>
+<text x="215.4" y="174" text-anchor="end" class="val" fill="#e8520a">-331.36</text>
 </svg></div>
-    <p class="cap">HDOCKlite v1.1 predicted binding energies (kcal/mol) · hover points for top-1 score and mean top-5 ΔG</p>
+    <p class="cap">HDOCKlite v1.1 docking scores (arbitrary units, not free energies) · hover points for top-1 score, confidence and mean top-5</p>
+    <p>
+      Both constructs have since been folded and docked locally on an RTX 5060. ColabFold
+      returned pLDDT 38.1 for v3.1 and 36.1 for v4, within two points of the v3_optimized
+      run, and all eight construct-receptor pairs cleared the −200 gate: v3.1 at −326.13
+      (TLR4/MD-2), −286.05 (HLA-A*02:01), −258.99 (HLA-DR1) and −313.22 (IgG2a Fab);
+      v4 at −297.35, −274.59, −268.74 and −353.01 against the same four. The top ten
+      poses in every run sit 7 to 53 Å apart at their closest, so none of the eight settled
+      on one binding mode. These scores rank shape complementarity available to a
+      low-confidence backbone in many orientations; they do not locate an interface, and the
+      differences between v3.1, v4 and v3_optimized track the fold rather than the sequence
+      change.
+    </p>
     <p>
       Because C-ImmSim web servers were unreachable, immune kinetics were modeled locally with
       an ODE implementation of the Celada-Seiden framework (SciPy RK45, 360 days, three 100 AU
@@ -916,7 +930,7 @@
       <li>Retraction and replacement: an earlier decoy benchmark (KS p = 6.87e-24) was withdrawn on 2026-10-27 because it used synthetic uniform values. On 2026-12-26 it was replaced with 9,800 live IEDB predictions over all 1,000 composition-matched decoys (KS D = 0.924, p = 1.65e-08 on matched alleles).</li>
       <li>NetMHCIIpan version drift: re-scoring QTLLALHRSYLTPGD on the live IEDB API returned 20.27 nM / 0.50% versus 9.87 nM / 0.15% in the original export, and VNFNFNGLTGTGVLT returned 6.03 nM / 0.56% versus 5.35 nM / 0.62%. Both remain strong binders under the 50 nM / 1.0% gate.</li>
       <li>VaxiJen / AllerTop / ToxinPred on v4: v3.1 passed AllerTop v2.1 (non-allergen, closest match BCL9L_HUMAN) with 4/6 individual epitopes antigenic on VaxiJen v2.0 (full construct 0.2592). The v4 construct still needs VaxiJen, AllerTop and ToxinPred web runs, and a DTU NetChop 3.1 per-residue check alongside the completed IEDB processing run.</li>
-      <li>GPU-dependent 3D reruns: AlphaFold2, RFdiffusion and HDOCKlite were run on v3_optimized (144 aa). Running ColabFold, RFdiffusion and HDOCKlite directly on v3.1 (142 aa) and v4 (139 aa) awaits GPU access.</li>
+      <li>GPU-dependent 3D reruns: ColabFold and HDOCKlite have now been run locally on v3.1 (142 aa) and v4 (139 aa); RFdiffusion still covers v3_optimized (144 aa) only. No docking run converged on a single pose, so the scores rank shape complementarity rather than locate an interface.</li>
     </ul>
   </section>
 
