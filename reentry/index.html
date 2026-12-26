@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Belly-First Reentry &amp; TPS · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive 1D silica tile / 304L stainless steel thermal and Scheil carbide-sensitization explorer paired with 3-DOF trajectory and SU2 NEMO CFD setup." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --warn: #e2b86b;
+      --blue: #4da3ff;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); border: 1px solid var(--hair); padding: 5px 10px; border-radius: 5px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .repo-pill:hover { border-color: var(--accent); color: var(--ink); }
+
+    h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 720px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.3rem; }
+
+    /* Interactive panel */
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .ctrl label { display: block; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px 14px; }
+    .kpi-label { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 22px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi.alert .kpi-val { color: var(--accent); }
+    .kpi.ok .kpi-val { color: var(--ok); }
+
+    .viz-grid { display: grid; grid-template-columns: 1fr 1.55fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 740px) { .viz-grid { grid-template-columns: 1fr; } }
+    .viz-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; }
+    .viz-title { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); margin-bottom: 8px; }
+    svg.plot { width: 100%; height: auto; display: block; }
+
+    .note { border-left: 2px solid var(--accent); padding: 10px 14px; background: rgba(232,82,10,0.03); font-size: 14px; line-height: 1.65; color: var(--text-soft); margin-top: 14px; }
+    .note strong { color: var(--ink); font-weight: 400; }
+
+    /* Figures */
+    .fig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .fig-grid { grid-template-columns: 1fr; } }
+    figure { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; }
+    figure img { width: 100%; height: auto; display: block; background: #0c0c0b; }
+    figcaption { padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--text-soft); border-top: 1px solid var(--hair); }
+    figcaption strong { color: var(--ink); font-weight: 400; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    th { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--hair); }
+    td { padding: 9px 12px; border-bottom: 1px solid rgba(200,196,188,0.06); color: var(--text-soft); }
+    td:first-child { color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 560px; line-height: 1.5; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <a class="repo-pill" href="https://github.com/fabzy4L/starship-reentry-sim" target="_blank" rel="noopener">starship-reentry-sim ↗</a>
+    </div>
+    <h1>Belly-first reentry &amp; TPS stack</h1>
+    <p class="sub">Aerothermodynamics · 3-DOF trajectory · 1D heat transfer · 304L metallurgy</p>
+    <p class="lede">
+      Three-tier heating and trajectory model paired with a <strong>1D backward-Euler enthalpy conduction solver</strong>
+      through a silica tile, felt/gap layer, and 4 mm 304L stainless steel skin. Explore all <strong>52 solver runs</strong>
+      below across tile thickness, bank angle, heating model, and tank boundary condition.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <section aria-labelledby="h-tps">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-tps">Interactive TPS &amp; metallurgy explorer</h2></div>
+    <p class="s-intro">Select a tile thickness and boundary condition. Every value comes directly from <code>docs/tps_results.json</code> (1 s backward-Euler step; 0.5 s shifts peak surface by 0.02 K and skin by 0.005 K).</p>
+
+    <div class="panel">
+      <div class="controls">
+        <div class="ctrl" style="grid-column: 1 / -1;">
+          <label>Silica tile thickness (cm)</label>
+          <div class="pill-row" id="tilePills">
+            <button class="pill" data-tile="0">Bare 304L</button>
+            <button class="pill" data-tile="0.2">0.2 cm</button>
+            <button class="pill" data-tile="0.5">0.5 cm</button>
+            <button class="pill" data-tile="1">1 cm</button>
+            <button class="pill" data-tile="2">2 cm</button>
+            <button class="pill active" data-tile="4">4 cm (base)</button>
+            <button class="pill" data-tile="6">6 cm</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Bank angle</label>
+          <div class="pill-row" id="bankPills">
+            <button class="pill active" data-bank="0">0° (3.0 g)</button>
+            <button class="pill" data-bank="60">60° (4.3 g, +12% q)</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Heating model</label>
+          <div class="pill-row" id="heatPills">
+            <button class="pill active" data-heat="hotwall">Hot-wall (Fay-Riddell)</button>
+            <button class="pill" data-heat="coldwall">Cold-wall</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Back boundary (hull inside)</label>
+          <div class="pill-row" id="backPills">
+            <button class="pill active" data-back="adiabatic">Adiabatic (empty tank)</button>
+            <button class="pill" data-back="100K">Held 100 K (header)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Peak surface T</div>
+          <div class="kpi-val" id="kSurf">—</div>
+          <div class="kpi-sub" id="kSurfSub">Windward face</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Bond-line peak T</div>
+          <div class="kpi-val" id="kBond">—</div>
+          <div class="kpi-sub" id="kBondSub">Tile / felt interface</div>
+        </div>
+        <div class="kpi" id="kSkinCard">
+          <div class="kpi-label">304L skin peak T</div>
+          <div class="kpi-val" id="kSkin">—</div>
+          <div class="kpi-sub" id="kSkinSub">Time of peak</div>
+        </div>
+        <div class="kpi" id="kMetCard">
+          <div class="kpi-label" id="kMetLabel">Sensitization / Scheil</div>
+          <div class="kpi-val" id="kMet">—</div>
+          <div class="kpi-sub" id="kMetSub">698–1,088 K carbide range</div>
+        </div>
+      </div>
+
+      <div class="viz-grid">
+        <div class="viz-box">
+          <div class="viz-title">1D thermal stack cross-section</div>
+          <svg id="stackSvg" class="plot" viewBox="0 0 320 230" role="img" aria-label="1D thermal protection stack diagram"></svg>
+        </div>
+        <div class="viz-box">
+          <div class="viz-title">Peak temperature vs tile thickness (active regime)</div>
+          <svg id="sweepSvg" class="plot" viewBox="0 0 500 230" role="img" aria-label="Peak temperature across tile thicknesses"></svg>
+        </div>
+      </div>
+
+      <div class="note" id="caseNote"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-aero">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-aero">Three-tier aerothermodynamics &amp; CFD setup</h2></div>
+    <p class="s-intro">Each tier is verified against the one below before moving up: swept-cylinder correlations (Fay-Riddell / Sutton-Graves), 3-DOF entry dynamics, and a 2D gmsh stadium mesh configured for SU2 NEMO thermochemical non-equilibrium CFD.</p>
+
+    <div class="fig-grid">
+      <figure>
+        <img src="surrogate_field.jpg" alt="2D crossflow surrogate temperature and Mach field at 65 degrees angle of attack" loading="lazy" />
+        <figcaption><strong>Surrogate bow-shock field (α = 65°):</strong> calibrated standoff 1.23 m sits at the upper edge of the Billig real-gas band (0.88–1.23 m; perfect-gas value 1.76 m).</figcaption>
+      </figure>
+      <figure>
+        <img src="trajectory_bank_sweep.jpg" alt="3-DOF trajectory altitude, stagnation heat flux, and deceleration across 0, 30, and 60 degree bank angles" loading="lazy" />
+        <figcaption><strong>3-DOF bank sweep (0°, 30°, 60°):</strong> banking to 60° trims downrange from 3,111 km to 2,603 km and shortens duration from 679 s to 547 s, raising peak g from 3.0 g to 4.3 g.</figcaption>
+      </figure>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Verification metric</th><th>Value</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Peak stagnation flux (bank 0°)</td><td>0.227 MW/m² at 63.5 km</td><td>Mach 22.2 (crossflow Mach 20.1), V = 6.86 km/s</td></tr>
+          <tr><td>Radiative equilibrium T<sub>wall</sub></td><td>1,474 K (bank 0°) / 1,517 K (bank 60°)</td><td>ε = 0.85; hot-wall 4 cm tile surface peaks 34 K lower</td></tr>
+          <tr><td>SU2 2D cross-section target q<sub>w</sub></td><td>0.196 MW/m² (86.3% of swept 3D)</td><td>2D normal-velocity check before running full 3D</td></tr>
+          <tr><td>Boundary-layer first cell</td><td>3.0 µm (wall cell Re = 0.79)</td><td>Below Re<sub>cell</sub> = 1 criterion (3.8 µm); 31 unit tests pass</td></tr>
+          <tr><td>SU2 NEMO CFD status</td><td>Meshed &amp; configured, not yet run</td><td>AUSMPLUSM 2-stage configs (s1/s2) ready for SU2 v8 + MPI</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-thermal">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-thermal">Thermal soak-through &amp; metallurgical sensitivity</h2></div>
+    <p class="s-intro">Behind a 4 cm tile the steel peaks roughly 2,500 s after peak surface heating from thermal soak-through, so a thermal check at peak surface flux misses the hull maximum. The metallurgical sensitization question only opens if a tile is thin (&lt; 0.2 cm) or lost.</p>
+
+    <div class="fig-grid">
+      <figure>
+        <img src="tps_temperatures.jpg" alt="Surface, bond-line, and 304L stainless steel temperature histories over 6000 seconds" loading="lazy" />
+        <figcaption><strong>6,000 s temperature histories:</strong> 4 cm tile limits the 304L skin to 285 K; bare skin peaks at 1,431 K (340 s) and spends 513 s inside the 698–1,088 K sensitization range.</figcaption>
+      </figure>
+      <figure>
+        <img src="tps_sensitivity.jpg" alt="Sensitivity of peak skin temperature and Scheil sensitization sum to tile conductivity and density" loading="lazy" />
+        <figcaption><strong>Property &amp; C-curve sensitivity:</strong> tile conductivity (×0.5 to ×2), density (140–350 kg/m³), and a decade shift on t<sub>nose</sub> (Scheil 304 spans 0.038 to 3.8 vs 304L at 0.0038).</figcaption>
+      </figure>
+    </div>
+
+    <div class="note">
+      <strong>Cryogenic side &amp; limitations:</strong> Using an assumed 0.26–0.29% thermal contraction for 304 stainless from 293 K to 90 K (range pending NIST table verification), a 9 m diameter hull ring contracts 23–26 mm. Yield strength vs temperature is omitted until a primary handbook curve is verified.
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">Vehicle mass (120 t), geometry, tile and 304L properties are assumed ranges, not SpaceX data. All outputs come from <code>starship-reentry-sim</code>; SU2 CFD has not been executed yet.</span>
+    <div class="foot-links">
+      <a href="../work/">← Work</a>
+      <a href="../biomaterials/">Biomaterials →</a>
+      <a href="https://github.com/fabzy4L/starship-reentry-sim" target="_blank" rel="noopener">Repo ↗</a>
+    </div>
+  </footer>
+
+</div>
+
+<script src="tps_data.js"></script>
+<script>
+(function() {
+  const DATA = window.TPS_DATA || [];
+  const state = { tile: 4, bank: 0, heat: 'hotwall', back: 'adiabatic' };
+  const TILES = [0, 0.2, 0.5, 1, 2, 4, 6];
+
+  function findRow(tile, bank, heat, back) {
+    let r = DATA.find(d => d.tile === tile && d.bank === bank && d.heat === heat && d.back === back);
+    if (!r && tile === 0 && heat === 'coldwall') {
+      // Bare skin sweep only stored hotwall; fall back gracefully
+      r = DATA.find(d => d.tile === 0 && d.bank === bank && d.heat === 'hotwall' && d.back === back);
+    }
+    return r;
+  }
+
+  function tempColor(T) {
+    const x = Math.max(0, Math.min(1, (T - 200) / 1300));
+    if (x < 0.25) return '#3b82f6';
+    if (x < 0.5) return '#22c55e';
+    if (x < 0.72) return '#eab308';
+    return '#e8520a';
+  }
+
+  function renderStack(row) {
+    const svg = document.getElementById('stackSvg');
+    const isBare = state.tile === 0;
+    const tileW = isBare ? 0 : Math.max(18, Math.min(130, 18 + state.tile * 18));
+    const feltW = isBare ? 0 : 16;
+    const steelW = 28;
+    const x0 = 56;
+    const y0 = 36, h = 148;
+    const cSurf = tempColor(row.ts);
+    const cBond = tempColor(row.tb);
+    const cSkin = tempColor(row.tk);
+
+    let html = `
+      <defs>
+        <linearGradient id="tileGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="${cSurf}" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="${cBond}" stop-opacity="0.72"/>
+        </linearGradient>
+      </defs>
+      <!-- Incoming heat arrows -->
+      <text x="10" y="24" fill="#e8520a" font-family="Silkscreen, monospace" font-size="8.5">q_in</text>
+    `;
+    [60, 110, 160].forEach(y => {
+      html += `<line x1="12" y1="${y}" x2="${x0 - 8}" y2="${y}" stroke="#e8520a" stroke-width="1.6"/>
+               <polygon points="${x0-8},${y-4} ${x0-2},${y} ${x0-8},${y+4}" fill="#e8520a"/>`;
+    });
+
+    let curX = x0;
+    if (!isBare) {
+      html += `<rect x="${curX}" y="${y0}" width="${tileW}" height="${h}" fill="url(#tileGrad)" stroke="#f0ede8" stroke-opacity="0.35"/>`;
+      html += `<text x="${curX + tileW/2}" y="${y0 + h + 16}" text-anchor="middle" fill="#aeaaa2" font-family="Silkscreen, monospace" font-size="8">Tile ${state.tile} cm</text>`;
+      curX += tileW;
+      html += `<rect x="${curX}" y="${y0}" width="${feltW}" height="${h}" fill="#3a3630" stroke="#f0ede8" stroke-opacity="0.25"/>`;
+      curX += feltW;
+    } else {
+      html += `<text x="${x0}" y="${y0 - 10}" fill="#e8520a" font-family="Silkscreen, monospace" font-size="8.5">TILE LOST (BARE SKIN)</text>`;
+    }
+
+    html += `<rect x="${curX}" y="${y0}" width="${steelW}" height="${h}" fill="${cSkin}" fill-opacity="0.82" stroke="#f0ede8" stroke-opacity="0.5"/>`;
+    html += `<text x="${curX + steelW/2}" y="${y0 + h + 16}" text-anchor="middle" fill="#f0ede8" font-family="Silkscreen, monospace" font-size="8">304L</text>`;
+
+    // Back boundary label
+    const backX = curX + steelW + 10;
+    html += `<text x="${backX}" y="${y0 + 55}" fill="#948f87" font-family="Silkscreen, monospace" font-size="8">${state.back === 'adiabatic' ? 'ADIABATIC' : '100 K SINK'}</text>`;
+    html += `<text x="${backX}" y="${y0 + 72}" fill="#c8c4bc" font-family="Georgia, serif" font-size="11">${state.back === 'adiabatic' ? 'Empty tank' : row.qb + ' kW/m²'}</text>`;
+
+    // Temperature callouts
+    html += `<text x="${x0}" y="${y0 + h + 34}" fill="${cSurf}" font-family="Georgia, serif" font-size="11.5">Surf: ${row.ts} K</text>`;
+    html += `<text x="${x0 + 108}" y="${y0 + h + 34}" fill="${cSkin}" font-family="Georgia, serif" font-size="11.5">Skin: ${row.tk} K</text>`;
+    svg.innerHTML = html;
+  }
+
+  function renderSweep(activeRow) {
+    const svg = document.getElementById('sweepSvg');
+    const pad = { l: 48, r: 16, t: 18, b: 34 };
+    const W = 500, H = 230;
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    const pts = TILES.map((t, i) => ({
+      t, i, row: findRow(t, state.bank, state.heat, state.back)
+    })).filter(p => p.row);
+
+    const xOf = i => pad.l + (i / (TILES.length - 1)) * pw;
+    const yOf = T => pad.t + ph - ((Math.max(0, Math.min(1600, T))) / 1600) * ph;
+
+    let html = '';
+    // Sensitization band 698 - 1088 K
+    const ySensTop = yOf(1088), ySensBot = yOf(698);
+    html += `<rect x="${pad.l}" y="${ySensTop}" width="${pw}" height="${ySensBot - ySensTop}" fill="#e8520a" fill-opacity="0.11"/>`;
+    html += `<text x="${pad.l + pw - 4}" y="${ySensTop + 12}" text-anchor="end" fill="#e8520a" font-family="Silkscreen, monospace" font-size="7.5">304 SENSITIZATION (698-1088 K)</text>`;
+
+    // Gridlines
+    [0, 400, 800, 1200, 1600].forEach(T => {
+      const y = yOf(T);
+      html += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="rgba(200,196,188,0.1)"/>`;
+      html += `<text x="${pad.l - 6}" y="${y + 3.5}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="8">${T}</text>`;
+    });
+
+    // X labels
+    TILES.forEach((t, i) => {
+      const x = xOf(i);
+      const isAct = t === state.tile;
+      if (isAct) {
+        html += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + ph}" stroke="#e8520a" stroke-dasharray="3 3" stroke-opacity="0.6"/>`;
+      }
+      html += `<text x="${x}" y="${H - 12}" text-anchor="middle" fill="${isAct ? '#f0ede8' : '#948f87'}" font-family="Silkscreen, monospace" font-size="8">${t === 0 ? 'Bare' : t + 'cm'}</text>`;
+    });
+
+    const series = [
+      { key: 'ts', color: '#e8520a', label: 'Surface' },
+      { key: 'tb', color: '#e2b86b', label: 'Bond line' },
+      { key: 'tk', color: '#4da3ff', label: '304L skin' }
+    ];
+
+    series.forEach(s => {
+      const d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${xOf(p.i).toFixed(1)},${yOf(p.row[s.key]).toFixed(1)}`).join(' ');
+      html += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+      pts.forEach(p => {
+        const r = p.t === state.tile ? 5 : 2.8;
+        html += `<circle cx="${xOf(p.i).toFixed(1)}" cy="${yOf(p.row[s.key]).toFixed(1)}" r="${r}" fill="${s.color}" stroke="#0a0a09" stroke-width="1"/>`;
+      });
+    });
+
+    // Legend
+    series.forEach((s, idx) => {
+      const lx = pad.l + 8 + idx * 96;
+      html += `<rect x="${lx}" y="${pad.t + 4}" width="8" height="8" rx="2" fill="${s.color}"/>`;
+      html += `<text x="${lx + 12}" y="${pad.t + 11}" fill="#c8c4bc" font-family="Silkscreen, monospace" font-size="7.5">${s.label}</text>`;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  function update() {
+    const row = findRow(state.tile, state.bank, state.heat, state.back);
+    if (!row) return;
+
+    document.getElementById('kSurf').textContent = `${row.ts.toLocaleString()} K`;
+    document.getElementById('kBond').textContent = state.tile === 0 ? 'No tile' : `${row.tb.toLocaleString()} K`;
+    document.getElementById('kSkin').textContent = `${row.tk.toLocaleString()} K`;
+    document.getElementById('kSkinSub').textContent = `Peaks at t = ${row.tks.toLocaleString()} s`;
+
+    const skinCard = document.getElementById('kSkinCard');
+    skinCard.className = 'kpi ' + (row.tk >= 698 ? 'alert' : 'ok');
+
+    const metCard = document.getElementById('kMetCard');
+    if (state.back === '100K') {
+      document.getElementById('kMetLabel').textContent = 'Peak back heat flux';
+      document.getElementById('kMet').textContent = `${row.qb} kW/m²`;
+      document.getElementById('kMetSub').textContent = 'Infinite-sink upper bound';
+      metCard.className = 'kpi';
+    } else {
+      document.getElementById('kMetLabel').textContent = 'Sensitization / Scheil';
+      document.getElementById('kMet').textContent = row.sens > 0 ? `${row.sens} s` : '0 s (safe)';
+      document.getElementById('kMetSub').textContent = row.sens > 0
+        ? `304: ${row.s304} · 304L: ${row.s304l}`
+        : 'Below 698 K threshold';
+      metCard.className = 'kpi ' + (row.sens > 0 ? 'alert' : 'ok');
+    }
+
+    const noteEl = document.getElementById('caseNote');
+    if (state.tile === 0 && state.back === 'adiabatic') {
+      noteEl.innerHTML = `<strong>Tile-loss regime (bank ${state.bank}°):</strong> Bare 304L steel reaches ${row.tk} K at ${row.tks} s and spends ${row.sens} s in the 698–1,088 K sensitization band. Scheil sum is ${row.s304} for 304 vs ${row.s304l} for low-carbon 304L (illustrative C-curves; 1,431–1,458 K also approaches alloy service limit).` + (state.heat === 'coldwall' ? ' <em>(Bare-skin sweep is stored for hot-wall heating.)</em>' : '');
+    } else if (state.back === '100K') {
+      noteEl.innerHTML = `<strong>Header-tank region (100 K held back):</strong> Skin stays near ${row.tk} K, drawing a peak back flux of ${row.qb} kW/m². Because a held temperature acts as an infinite sink, this does not model cryogen boil-off.`;
+    } else {
+      noteEl.innerHTML = `<strong>${state.tile} cm silica tile, bank ${state.bank}°, ${state.heat}:</strong> Surface peaks at ${row.ts} K while the adiabatic 304L hull peaks at ${row.tk} K after ${row.tks.toLocaleString()} s of soak-through, staying well below the 698 K sensitization floor.`;
+    }
+
+    renderStack(row);
+    renderSweep(row);
+  }
+
+  function bindGroup(id, key, parse) {
+    const el = document.getElementById(id);
+    el.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        el.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state[key] = parse(btn.dataset[key]);
+        update();
+      });
+    });
+  }
+
+  bindGroup('tilePills', 'tile', parseFloat);
+  bindGroup('bankPills', 'bank', v => parseInt(v, 10));
+  bindGroup('heatPills', 'heat', v => v);
+  bindGroup('backPills', 'back', v => v);
+  update();
+})();
+</script>
+</body>
+</html>

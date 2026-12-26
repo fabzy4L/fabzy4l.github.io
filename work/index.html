@@ -82,8 +82,14 @@
     .status.live { color: #6fdc8c; border-color: rgba(111,220,140,0.35); }
     .status.published { color: var(--accent); border-color: rgba(232,82,10,0.45); }
     .status.repo { color: var(--text-soft); border-color: var(--hair); }
+    .status.private { color: #e2b86b; border-color: rgba(226,184,107,0.35); }
+    .status.planned { color: var(--text-muted); border-color: var(--hair); border-style: dashed; }
     .card-body { font-size: 14.5px; line-height: 1.7; color: var(--text-soft); }
     .card-body strong { color: var(--ink); font-weight: 400; }
+    .card-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; color: var(--ink); }
+    .card-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; }
+    .card-thumbs img { width: 100%; height: 118px; object-fit: cover; border-radius: 6px; border: 1px solid var(--hair); background: #111110; display: block; }
+    @media (max-width: 480px) { .card-thumbs { grid-template-columns: 1fr; } .card-thumbs img { height: 140px; } }
     .card-skills { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); line-height: 1.9; }
 
     footer { border-top: 1px solid var(--hair); padding: 24px 0 48px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -106,10 +112,10 @@
     <a class="back reveal" href="../"><img src="../assets/blkphx-mark-8bit.png" alt="" width="28" height="28" />Fabian Alvarez-Primo</a>
     <h1 class="reveal" style="--i:1">Work</h1>
     <p class="lede reveal" style="--i:2">
-      A scientist-operator's record: <strong>biomaterials research</strong> at UTEP,
-      <strong>neuropsychiatric lab science</strong> at TTUHSC, the <strong>analytics</strong> that
-      came out of both, and the <strong>AI systems</strong> now running at BLK PHX LABS. Outside
-      biology, <strong>engineering</strong> models built from first principles.
+      B.S. in <strong>metallurgical &amp; materials engineering</strong>, Ph.D. in <strong>materials
+      science &amp; engineering</strong>. Work across <strong>mechanical and thermal modeling</strong>,
+      <strong>physical chemistry</strong>, <strong>bioengineering</strong>, <strong>research
+      analytics</strong>, and the <strong>AI systems</strong> running at BLK PHX LABS.
     </p>
   </header>
 
@@ -170,13 +176,60 @@
 
   <section aria-labelledby="h-engineering">
     <div class="s-head"><span class="s-num">02</span><h2 id="h-engineering">Engineering</h2></div>
-    <p class="s-intro">Work outside biology: physics and engineering models, built up from the governing equations to the solver.</p>
+    <p class="s-intro">Mechanical and materials engineering, physical chemistry, fluid dynamics, heat transfer, CAD/FEA and hardware builds: from governing equations and lab measurements to numerical solvers and physical systems.</p>
     <div class="cards">
-      <a class="card wide" href="https://github.com/fabzy4L/starship-reentry-sim" target="_blank" rel="noopener">
-        <div class="card-top"><span class="card-name">Belly-first reentry · Starship-like vehicle</span><span class="status repo">Public repo</span></div>
-        <p class="card-body">How hot the windward tiles get on a belly-first entry. I built it in three tiers, each checked against the one below before it is trusted: heating correlations, a 3-DOF trajectory and a thermochemical non-equilibrium CFD case in SU2. On assumed vehicle numbers the stagnation line peaks at <strong>0.23 MW/m² near 64 km, about 1,470 K at the tile surface</strong>. The 2D CFD case is meshed and set up, with its validation targets written down; the solver has not been run yet.</p>
-        <p class="card-skills">hypersonic aerothermodynamics · entry dynamics · gmsh · SU2 NEMO · Python</p>
+      <a class="card wide" href="../reentry/">
+        <div class="card-top"><span class="card-name">Belly-first reentry &amp; TPS · Starship-like vehicle</span><span class="status live">Live</span></div>
+        <div class="card-thumbs">
+          <img src="../reentry/surrogate_field.jpg" alt="2D hypersonic crossflow surrogate field at 65 degree angle of attack" loading="lazy" />
+          <img src="../reentry/tps_temperatures.jpg" alt="1D silica tile and 304L stainless steel temperature histories over 6000 seconds" loading="lazy" />
+        </div>
+        <p class="card-body">Interactive 52-case TPS and 304L metallurgy explorer paired with heating correlations, a 3-DOF trajectory (60° bank: 4.3 g peak, +12% heating) and a 2D SU2 NEMO CFD setup. On assumed vehicle numbers the stagnation line peaks at <strong>0.23 MW/m² near 64 km (1,474 K radiative equilibrium; 1,440 K hot-wall surface)</strong>, with the bond line peaking at 285 K behind a 4 cm tile. In a bare-skin tile-loss run the 304L steel reaches 1,431 K and spends 513 s in the sensitization range (Scheil 0.38 vs 0.0038). SU2 CFD meshed and configured (31 tests pass); solver not yet run.</p>
+        <p class="card-skills">hypersonic aerothermodynamics · 1D heat transfer · 304L metallurgy · Scheil additivity · gmsh · SU2 NEMO · Python</p>
       </a>
+      <a class="card wide" href="../biomaterials/">
+        <div class="card-top"><span class="card-name">Biomaterials physics &amp; physical chemistry</span><span class="status live">Live</span></div>
+        <div class="card-thumbs">
+          <img src="../biomaterials/sem_segmentation.jpg" alt="Eight original Hitachi SEM micrographs of PF108 SWCNT-alginate scaffolds with pore segmentation" loading="lazy" />
+          <img src="../biomaterials/tensile_stress_strain.jpg" alt="ASTM D638 MTS tensile stress-strain curves for alginate hydrogels" loading="lazy" />
+        </div>
+        <p class="card-body">Interactive non-Newtonian bioink extrusion simulator, original Hitachi SEM micrograph segmentation (×400–×1300) and six physics models built on my dissertation data pinned from <code>DATA_ANALYTICS</code>. Covers hydrogel network mechanics (<strong>1.5–3.0 mol/m³ elastic chains, 8–10 nm mesh</strong>; DMA 32–44% softening; ASTM D638 E = 110–133 kPa; Ea = 57 ± 16 kJ/mol), 22G needle fluid dynamics (barrel ≤7.7 kPa, wall shear 0.8–3.3 kPa), CNT percolation and 1 T field alignment, O₂ mass transfer (89–99%), Kanaya-Okayama 2.7 µm SEM range and ESP32 salt-activity calibration (±0.4% RH).</p>
+        <p class="card-skills">polymer mechanics · non-Newtonian fluid dynamics · SEM · thermodynamics · kinetics · electromagnetics · ESP32 · Python</p>
+      </a>
+      <a class="card wide" href="../bioprint/">
+        <div class="card-top"><span class="card-name">Bio-print CAD, TPMS &amp; mechanical engineering</span><span class="status live">Live</span></div>
+        <div class="card-thumbs">
+          <img src="../bioprint/mesh_reconstruction.jpg" alt="3D renders of Allevi reference meniscus STL and V2 marching cubes reconstruction" loading="lazy" />
+          <img src="../bioprint/tpms_scaffolds.jpg" alt="3D renders of Gyroid and Schwartz-P TPMS porous scaffolds" loading="lazy" />
+        </div>
+        <p class="card-body">Interactive TPMS implicit-surface slice generator (gyroid, Schwartz-P, diamond), 3D STL renders from the five-stage DICOM-to-scaffold pipeline (V2 marching cubes reproduces Allevi <code>meniscus-flat.stl</code> within <strong>3.1% volume and passes 7/7 geometric checks</strong>; synthetic round trip, Research use only), and my UTEP / Keck Center additive-manufacturing and mechanical testing record.</p>
+        <p class="card-skills">CAD / mesh generation · marching cubes · TPMS geometry · DICOM · trimesh · SimpleITK · Python</p>
+      </a>
+      <a class="card wide" href="https://github.com/fabzy4L/DATA_ANALYTICS" target="_blank" rel="noopener">
+        <div class="card-top"><span class="card-name">CAD, FEA &amp; thermodynamics notebooks</span><span class="status repo">Public repo</span></div>
+        <p class="card-body">Parametric CAD scripting reference (<code>Freecad_Python.ipynb</code> covering Part, Sketcher and Mesh APIs), a FEniCS 2D heat-conduction finite-element template (<code>FEA.ipynb</code>, 32×32 unit square, unexecuted) and CaCl₂·2H₂O solution thermodynamics (<code>Molarity and Gibbs.Rmd</code>) in <code>DATA_ANALYTICS</code>. Planned follow-ons in the engineering track cover AM moving heat-source conduction, porosity-driven fatigue and regular-solution phase diagrams.</p>
+        <p class="card-skills">FreeCAD Python · FEniCS FEA · heat conduction · solution thermodynamics · phase diagrams · R · Python</p>
+      </a>
+      <div class="card wide">
+        <div class="card-top"><span class="card-name">Extrusion bioprinter build</span><span class="status planned">Design · On hold</span></div>
+        <p class="card-body">Two-machine mechanical architecture separating part fabrication from sterile printing: a separate PETG/ASA printer (Sovol SV08 or Prusa CORE One+) produces structural mounts, while a Creality Ender 3 V3 SE running open Marlin firmware takes an Allstruder syringe pump extruder (Tr8×8 leadscrew, MGN9C linear rail, 2:1 2GT belt drive) for biosafety-cabinet work. Target cell-free benchmark: matching the published 141.8 ± 15.6 µm collagen filament width on a 30 G needle before introducing cells.</p>
+        <p class="card-skills">mechanical design · linear motion · Marlin firmware · G-code · syringe extrusion · FRESH bioprinting</p>
+      </div>
+      <div class="card wide">
+        <div class="card-top"><span class="card-name">Aerial net scout</span><span class="status planned">Spec</span></div>
+        <p class="card-body">System plan and build guide for a low-cost autonomous scouting drone built around ESP32, ArduPilot and custom CAD enclosures. Hardware, firmware and mission scripts are specified; fabrication has not started.</p>
+        <p class="card-skills">ArduPilot · ESP32 · CAD · embedded systems</p>
+      </div>
+      <div class="card wide">
+        <div class="card-top"><span class="card-name">Phoenix voice satellites</span><span class="status planned">Config · Untested</span></div>
+        <p class="card-body">Local-first room voice satellites based on ESP32-S3, INMP441 microphone and MAX98357A audio amp running ESPHome, routed through Home Assistant (Whisper and Piper) to a desktop Ollama instance with no cloud dependency. Configuration YAML is drafted; bench bring-up pending parts.</p>
+        <p class="card-skills">ESP32-S3 · ESPHome · Home Assistant · Whisper · Piper · Ollama</p>
+      </div>
+      <div class="card wide">
+        <div class="card-top"><span class="card-name">Discrete CPU · NAND to FPGA</span><span class="status planned">Planned</span></div>
+        <p class="card-body">Bottom-up computer architecture track progressing from Nand2Tetris logic gates through ALU and CPU, rebuilt in Digital, exported to Verilog and targeted at a Tang Nano 9K FPGA.</p>
+        <p class="card-skills">digital logic · Verilog · FPGA · computer architecture</p>
+      </div>
     </div>
   </section>
 

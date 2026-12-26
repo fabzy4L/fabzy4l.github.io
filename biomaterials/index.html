@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biomaterials Physics &amp; Physical Chemistry · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive non-Newtonian bioink extrusion model, Hitachi SEM micrograph segmentation, hydrogel mechanics, Arrhenius kinetics, CNT percolation, and salt-activity thermodynamics." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --blue: #4da3ff;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 920px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); border: 1px solid var(--hair); padding: 5px 10px; border-radius: 5px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .repo-pill:hover { border-color: var(--accent); color: var(--ink); }
+
+    h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 740px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.3rem; }
+
+    /* Panel & Sliders */
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .s-ctrl label { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .s-ctrl label output { color: var(--ink); }
+    .s-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px 14px; }
+    .kpi-label { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 21px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    .viz-box { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 14px; }
+    .viz-title { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); margin-bottom: 8px; }
+    svg.plot { width: 100%; height: auto; display: block; }
+
+    /* Figures */
+    .fig-wide { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+    .fig-wide img { width: 100%; height: auto; display: block; background: #111; }
+    .fig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .fig-grid { grid-template-columns: 1fr; } }
+    figure { background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; }
+    figure img { width: 100%; height: auto; display: block; background: #0c0c0b; }
+    figcaption { padding: 10px 12px; font-size: 13px; line-height: 1.55; color: var(--text-soft); border-top: 1px solid var(--hair); }
+    figcaption strong { color: var(--ink); font-weight: 400; }
+
+    /* Module Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 6px; padding: 8px 12px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+    .tab-btn:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .tab-btn.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .note { border-left: 2px solid var(--accent); padding: 10px 14px; background: rgba(232,82,10,0.03); font-size: 14px; line-height: 1.65; color: var(--text-soft); margin-top: 12px; }
+    .note strong { color: var(--ink); font-weight: 400; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 560px; line-height: 1.5; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <a class="repo-pill" href="https://github.com/fabzy4L/biomaterials-physics" target="_blank" rel="noopener">biomaterials-physics ↗</a>
+    </div>
+    <h1>Biomaterials physics &amp; physical chemistry</h1>
+    <p class="sub">Polymer mechanics · Non-Newtonian flow · Electromagnetics · SEM · Thermodynamics</p>
+    <p class="lede">
+      Six physics models built directly on my UTEP dissertation datasets (pinned at commit <code>bab3b54</code>
+      in <code>DATA_ANALYTICS</code>): rheology, DMA temperature sweeps, ASTM D638 tensile curves, Hitachi SEM micrographs,
+      CNT dimensions, cell viability, and ESP32 salt-activity calibration.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <section aria-labelledby="h-sem">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-sem">Hitachi SEM micrographs &amp; electron-matter physics</h2></div>
+    <p class="s-intro">Original Hitachi SEM frames of PF108-dispersed SWCNT/alginate scaffolds (×400 to ×1300) run through an automated pore-segmentation pipeline, paired with Kanaya-Okayama electron interaction range modeling at 12 kV.</p>
+
+    <figure class="fig-wide">
+      <img src="sem_segmentation.jpg" alt="Eight Hitachi SEM micrographs of PF108 SWCNT-alginate hydrogel scaffolds with red pore segmentation contours" />
+      <figcaption><strong>PF108-1 through PF108-8 (×400–×1300, original SEM):</strong> automated threshold and morphological segmentation detects fine sub-pore structure (median ~23 µm at high magnification) while flagging the field-of-view gap against the 241 µm macro-pore mean reported from lower-magnification frames in <em>IJMS</em> 2019.</figcaption>
+    </figure>
+
+    <div class="fig-grid">
+      <figure>
+        <img src="sem_electron_range.jpg" alt="Kanaya-Okayama electron penetration range versus accelerating voltage" loading="lazy" />
+        <figcaption><strong>Electron interaction volume:</strong> Kanaya-Okayama model gives a 2.7 µm penetration range at 12 kV in dehydrated alginate, setting the depth-resolution bound for surface topography.</figcaption>
+      </figure>
+      <figure>
+        <img src="sem_pore_dist.jpg" alt="Equivalent pore diameter distribution across the eight PF108 SEM frames" loading="lazy" />
+        <figcaption><strong>Pore-size distribution:</strong> equivalent circular diameters extracted across the 8 PF108 frames with calibrated pixel scale bars from the Hitachi sidecar metadata.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-flow">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-flow">Interactive non-Newtonian bioink extrusion model</h2></div>
+    <p class="s-intro">Power-law laminar flow (τ = K·γ̇<sup>n</sup>) through a cylindrical extrusion needle. Test how shear-thinning index <em>n</em>, needle gauge, and pneumatic pressure control velocity profile flatness, wall shear stress on cells, and why syringe barrel diameter barely changes total pressure drop.</p>
+
+    <div class="panel">
+      <div class="preset-row" id="flowPresets">
+        <button class="pill active" data-p="115" data-d="0.41" data-l="12.7" data-n="0.40" data-k="22">BioX 22G (115 kPa, 3 mL)</button>
+        <button class="pill" data-p="172" data-d="0.41" data-l="12.7" data-n="0.40" data-k="22">BioAssemblyBot 22G (172 kPa, 30 mL)</button>
+        <button class="pill" data-p="120" data-d="0.16" data-l="12.7" data-n="0.35" data-k="18">FRESH 30G (0.16 mm)</button>
+        <button class="pill" data-p="115" data-d="0.41" data-l="12.7" data-n="1.00" data-k="5">Newtonian reference (n = 1)</button>
+      </div>
+
+      <div class="slider-grid">
+        <div class="s-ctrl">
+          <label>Pressure ΔP <output id="oP">115 kPa</output></label>
+          <input id="inP" type="range" min="40" max="240" step="5" value="115" />
+        </div>
+        <div class="s-ctrl">
+          <label>Needle ID <output id="oD">0.41 mm (22G)</output></label>
+          <input id="inD" type="range" min="0.16" max="0.84" step="0.01" value="0.41" />
+        </div>
+        <div class="s-ctrl">
+          <label>Flow index n <output id="oN">0.40</output></label>
+          <input id="inN" type="range" min="0.20" max="1.00" step="0.02" value="0.40" />
+        </div>
+        <div class="s-ctrl">
+          <label>Consistency K <output id="oK">22 Pa·sⁿ</output></label>
+          <input id="inK" type="range" min="4" max="60" step="1" value="22" />
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Wall shear τ_w</div>
+          <div class="kpi-val" id="kTau">—</div>
+          <div class="kpi-sub">ΔP · R / (2L)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Flow rate Q</div>
+          <div class="kpi-val" id="kQ">—</div>
+          <div class="kpi-sub" id="kVmean">Mean velocity</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Wall shear rate γ̇_w</div>
+          <div class="kpi-val" id="kGam">—</div>
+          <div class="kpi-sub">Rabinowitsch-corrected</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">30 mL barrel ΔP share</div>
+          <div class="kpi-val" id="kBar">—</div>
+          <div class="kpi-sub">vs needle drop (L = 12.7 mm)</div>
+        </div>
+      </div>
+
+      <div class="viz-box">
+        <div class="viz-title">Normalized velocity u(r)/u_max (orange) &amp; linear shear stress τ(r)/τ_w (blue) across needle radius</div>
+        <svg id="flowSvg" class="plot" viewBox="0 0 640 210" role="img" aria-label="Power-law velocity and shear profile across extrusion needle"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-modules">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-modules">Six-module physics &amp; materials results</h2></div>
+    <p class="s-intro">Switch between modules to inspect the solver figures and quantitative findings extracted from the experimental datasets.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="hydrogel">Hydrogel mechanics &amp; kinetics</button>
+      <button class="tab-btn" data-tab="bioink">Bioink fluid dynamics</button>
+      <button class="tab-btn" data-tab="cnt">CNT percolation &amp; 1 T field</button>
+      <button class="tab-btn" data-tab="transport">O₂ transport &amp; ESP32 thermo</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-hydrogel">
+      <div class="fig-grid">
+        <figure>
+          <img src="rheology_g_storage.jpg" alt="Storage modulus G prime across angular frequency 0.5 to 50 rad/s for control, PF108, SDS, and CTAB hydrogels" loading="lazy" />
+          <figcaption><strong>Rheology (0.5–50 rad/s):</strong> rubber-elasticity fit gives 1.5–3.0 mol/m³ active chain density and 8–10 nm mesh size (CTAB densest).</figcaption>
+        </figure>
+        <figure>
+          <img src="dma_vs_entropic.jpg" alt="DMA temperature sweep versus ideal entropic rubber elasticity prediction" loading="lazy" />
+          <figcaption><strong>DMA temperature sweeps (25–100 °C):</strong> modulus softens 32–44% on heating rather than stiffening with T, pointing to non-entropic Ca²⁺ crosslink dissociation.</figcaption>
+        </figure>
+        <figure>
+          <img src="tensile_stress_strain.jpg" alt="ASTM D638 MTS tensile stress-strain curves for alginate hydrogels" loading="lazy" />
+          <figcaption><strong>ASTM D638 tensile (1 mm/min):</strong> recovers 19.02 mm gauge length from MTS peak-strain records; linear modulus E = 110–133 kPa.</figcaption>
+        </figure>
+        <figure>
+          <img src="longitudinal_kinetics.jpg" alt="30-day hydrogel stability kinetics at 25 C and -4 C with Arrhenius fit" loading="lazy" />
+          <figcaption><strong>30-day Arrhenius kinetics:</strong> half-life 4.9 d at 25 °C vs 58 d at −4 °C, yielding activation energy E<sub>a</sub> = 57 ± 16 kJ/mol.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-bioink">
+      <div class="fig-grid">
+        <figure>
+          <img src="bioink_wall_shear.jpg" alt="Wall shear stress vs flow rate for BioX and BioAssemblyBot 22G extrusion" loading="lazy" />
+          <figcaption><strong>Extrusion shear regime:</strong> 7% alginate / 4% gelatin in a 22G needle (0.41 mm ID) produces 0.8–2.1 kPa wall shear on BioX (100–130 kPa) and 1.1–3.3 kPa on BioAssemblyBot (138–207 kPa) at 2–10 µL/s.</figcaption>
+        </figure>
+        <figure>
+          <img src="bioink_barrel_ratio.jpg" alt="Barrel-to-needle pressure drop ratio across power-law index n" loading="lazy" />
+          <figcaption><strong>Testing the barrel hypothesis:</strong> the 30 mL barrel accounts for ≤7.7 kPa (&lt;2.5 kPa for n ≥ 0.3), ruling out barrel geometry as the sole driver of the 2020 paper's higher BioAssemblyBot pressure.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-cnt">
+      <div class="fig-grid">
+        <figure>
+          <img src="cnt_percolation_mc.jpg" alt="Monte Carlo 3D stick percolation curve for HiPco SWCNT aspect ratio 33.6" loading="lazy" />
+          <figcaption><strong>3D stick percolation:</strong> ImageJ CNT aspect ratio (AR = 33.6) gives percolation threshold φ<sub>c</sub> ≈ 0.02; the 25 ppm loading sits ~1,000× below geometric percolation.</figcaption>
+        </figure>
+        <figure>
+          <img src="cnt_alignment.jpg" alt="Magnetic and electric alignment energy vs thermal energy kT in a 1 T pulsed field" loading="lazy" />
+          <figcaption><strong>1 T pulsed field alignment (2020 device):</strong> magnetic torque gives U/k<sub>B</sub>T ≈ 2×10⁻⁴ for single tubes vs ~0.4 for bundles; diamagnetic water levitation requires B·dB/dz ≈ 1,364 T²/m.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-transport">
+      <div class="fig-grid">
+        <figure>
+          <img src="oxygen_profiles.jpg" alt="Reaction-diffusion oxygen concentration profiles across hydrogel scaffold thickness" loading="lazy" />
+          <figcaption><strong>Reaction-diffusion O₂ profiles:</strong> 1 mm discs at 2×10⁵ cells/mL retain 89–99% of surface oxygen concentration across the construct core.</figcaption>
+        </figure>
+        <figure>
+          <img src="oxygen_critical_thickness.jpg" alt="Critical hypoxic thickness versus cell seeding density" loading="lazy" />
+          <figcaption><strong>Hypoxic thickness limit:</strong> maps maximum non-vascularized construct thickness against seeding density and metabolic uptake rate.</figcaption>
+        </figure>
+        <figure>
+          <img src="humidity_calibration.jpg" alt="ESP32 humidity sensor calibration against saturated NaCl and MgCl2 salt standards" loading="lazy" />
+          <figcaption><strong>ESP32 salt-activity thermodynamics:</strong> linear calibration and nonparametric checks against saturated NaCl (75.29% RH) and MgCl₂ (32.79% RH) at 25 °C achieve ±0.4% RH residual error.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="foot-note">All experimental data and SEM micrographs are from Fabian Alvarez-Primo's UTEP PhD work (<code>fabzy4L/DATA_ANALYTICS</code>). Models and unit tests live in <code>fabzy4L/biomaterials-physics</code>.</span>
+    <div class="foot-links">
+      <a href="../reentry/">← Reentry</a>
+      <a href="../bioprint/">Bio-Print &amp; CAD →</a>
+      <a href="../work/">Work</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  const inP = document.getElementById('inP');
+  const inD = document.getElementById('inD');
+  const inN = document.getElementById('inN');
+  const inK = document.getElementById('inK');
+
+  function updateFlow() {
+    const dP_kPa = parseFloat(inP.value);
+    const dP = dP_kPa * 1000; // Pa
+    const D_mm = parseFloat(inD.value);
+    const R = (D_mm / 2) * 1e-3; // m
+    const L = 12.7e-3; // 0.5 inch needle
+    const n = parseFloat(inN.value);
+    const K = parseFloat(inK.value);
+
+    document.getElementById('oP').textContent = `${dP_kPa} kPa`;
+    document.getElementById('oD').textContent = `${D_mm.toFixed(2)} mm`;
+    document.getElementById('oN').textContent = n.toFixed(2);
+    document.getElementById('oK').textContent = `${K} Pa·sⁿ`;
+
+    // Wall shear stress: tau_w = dP * R / (2L)
+    const tauW = (dP * R) / (2 * L); // Pa
+    // Power-law volumetric flow rate: Q = pi * R^3 * (n/(3n+1)) * (tauW / K)^(1/n)
+    const gamApp = Math.pow(tauW / K, 1 / n); // true wall shear rate for power-law
+    const Q = Math.PI * Math.pow(R, 3) * (n / (3 * n + 1)) * gamApp; // m^3/s
+    const Q_uL = Q * 1e9;
+    const vMean_mm = (Q / (Math.PI * R * R)) * 1e3;
+
+    // 30 mL barrel (ID ~21.7 mm, L_b ~75 mm) pressure drop at same Q
+    const R_b = 10.85e-3, L_b = 75e-3;
+    const dP_b = dP * (L_b / L) * Math.pow(R / R_b, 3 * n + 1);
+    const barPct = (dP_b / (dP + dP_b)) * 100;
+
+    document.getElementById('kTau').textContent = `${(tauW / 1000).toFixed(2)} kPa`;
+    document.getElementById('kQ').textContent = Q_uL > 999 ? `${(Q_uL/1000).toFixed(2)} mL/s` : `${Q_uL.toFixed(2)} µL/s`;
+    document.getElementById('kVmean').textContent = `Mean v = ${vMean_mm.toFixed(1)} mm/s`;
+    document.getElementById('kGam').textContent = `${Math.round(gamApp).toLocaleString()} s⁻¹`;
+    document.getElementById('kBar').textContent = barPct < 0.01 ? '< 0.01%' : `${barPct.toFixed(2)}%`;
+
+    // Draw SVG profile across r/R in [-1, 1]
+    const svg = document.getElementById('flowSvg');
+    const pad = { l: 52, r: 24, t: 18, b: 32 };
+    const W = 640, H = 210, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const xOf = rr => pad.l + ((rr + 1) / 2) * pw;
+    const yOf = val => pad.t + ph - val * ph;
+
+    let html = '';
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+      const y = yOf(v);
+      html += `<line x1="${pad.l}" y1="${y}" x2="${pad.l+pw}" y2="${y}" stroke="rgba(200,196,188,0.1)"/>`;
+      html += `<text x="${pad.l-8}" y="${y+3.5}" text-anchor="end" fill="#948f87" font-family="Silkscreen, monospace" font-size="8">${v.toFixed(2)}</text>`;
+    });
+    // Centerline & walls
+    html += `<line x1="${xOf(0)}" y1="${pad.t}" x2="${xOf(0)}" y2="${pad.t+ph}" stroke="rgba(200,196,188,0.18)" stroke-dasharray="3 3"/>`;
+    [-1, -0.5, 0, 0.5, 1].forEach(rr => {
+      html += `<text x="${xOf(rr)}" y="${H-10}" text-anchor="middle" fill="#948f87" font-family="Silkscreen, monospace" font-size="8">r/R = ${rr}</text>`;
+    });
+
+    const exp = (n + 1) / n;
+    let dVel = '', dTau = '';
+    const N = 80;
+    for (let i = 0; i <= N; i++) {
+      const rr = -1 + (2 * i) / N;
+      const uNorm = 1 - Math.pow(Math.abs(rr), exp);
+      const tNorm = Math.abs(rr);
+      dVel += `${i === 0 ? 'M' : 'L'}${xOf(rr).toFixed(1)},${yOf(uNorm).toFixed(1)} `;
+      dTau += `${i === 0 ? 'M' : 'L'}${xOf(rr).toFixed(1)},${yOf(tNorm).toFixed(1)} `;
+    }
+    html += `<path d="${dVel} L${xOf(1)},${yOf(0)} L${xOf(-1)},${yOf(0)} Z" fill="#e8520a" fill-opacity="0.12"/>`;
+    html += `<path d="${dVel}" fill="none" stroke="#e8520a" stroke-width="2.4"/>`;
+    html += `<path d="${dTau}" fill="none" stroke="#4da3ff" stroke-width="1.8" stroke-dasharray="5 3"/>`;
+
+    // Legend
+    html += `<text x="${pad.l+10}" y="${pad.t+14}" fill="#e8520a" font-family="Silkscreen, monospace" font-size="8.5">u(r)/u_max = 1 - |r/R|^(1+1/n)  [plugness: ${n < 0.5 ? 'shear-thinning plug' : n < 0.9 ? 'moderately flattened' : 'parabolic Poiseuille'}]</text>`;
+    svg.innerHTML = html;
+  }
+
+  [inP, inD, inN, inK].forEach(el => el.addEventListener('input', () => {
+    document.querySelectorAll('#flowPresets .pill').forEach(b => b.classList.remove('active'));
+    updateFlow();
+  }));
+
+  document.querySelectorAll('#flowPresets .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#flowPresets .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      inP.value = btn.dataset.p;
+      inD.value = btn.dataset.d;
+      inN.value = btn.dataset.n;
+      inK.value = btn.dataset.k;
+      updateFlow();
+    });
+  });
+
+  // Module tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  updateFlow();
+})();
+</script>
+</body>
+</html>
