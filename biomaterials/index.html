@@ -117,38 +117,50 @@
     <h1>Biomaterials physics &amp; physical chemistry</h1>
     <p class="sub">Polymer mechanics · Non-Newtonian flow · Electromagnetics · SEM · Thermodynamics</p>
     <p class="lede">
-      Six physics models built directly on my UTEP dissertation datasets (pinned at commit <code>bab3b54</code>
-      in <code>DATA_ANALYTICS</code>): rheology, DMA temperature sweeps, ASTM D638 tensile curves, Hitachi SEM micrographs,
-      CNT dimensions, cell viability, and ESP32 salt-activity calibration.
+      Six physics models built from my UTEP dissertation datasets (pinned at commit <code>bab3b54</code>
+      in <code>DATA_ANALYTICS</code>), published 2020 bioink parameters, original Hitachi S-4800 SEM micrographs,
+      and collaborator ESP32 humidity readings: rheology, DMA temperature sweeps, ASTM D638 tensile curves,
+      CNT dimensions, cell viability, and salt-activity calibration.
     </p>
   </header>
 
   <div class="divider"></div>
 
   <section aria-labelledby="h-sem">
-    <div class="s-head"><span class="s-num">01</span><h2 id="h-sem">Hitachi SEM micrographs &amp; electron-matter physics</h2></div>
-    <p class="s-intro">Original Hitachi SEM frames of PF108-dispersed SWCNT/alginate scaffolds (×400 to ×1300) run through an automated pore-segmentation pipeline, paired with Kanaya-Okayama electron interaction range modeling at 12 kV.</p>
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-sem">Multi-scale Hitachi SEM micrographs &amp; electron-matter physics</h2></div>
+    <p class="s-intro">Original Hitachi S-4800 SEM series across three length scales: 10 kV macro-pore cross-sections for all four hydrogel conditions (Control, CTAB, PF108, SDS), 10–15.6 kV nanoscale SWCNT-alginate microstructure up to ×100,021, and exploratory automated pore segmentation on 5 kV PF108 frames paired with Kanaya-Okayama electron interaction range modeling.</p>
+
+    <div class="fig-grid" style="margin-bottom: 12px;">
+      <figure>
+        <img src="sem_macropores_4cond.jpg" alt="Four 10 kV Hitachi SEM macro-pore micrographs of Control, CTAB-SWCNT, PF108-SWCNT, and SDS-SWCNT alginate hydrogels" />
+        <figcaption><strong>Macro-pore cross-sections (10 kV, ×328–×404):</strong> Control, CTAB, PF108, and SDS hydrogels (640×480, calibrated 100 µm scale bars). Lower-magnification Otsu passes recover 150–173 µm interior voids (PF108 median 150 µm, Control 155 µm, SDS max 173 µm; edge-touching pores excluded), bridging toward the 241 µm manual ImageJ wall-to-wall mean in <em>IJMS</em> 2019.</figcaption>
+      </figure>
+      <figure>
+        <img src="sem_nanoscale_cnt.jpg" alt="Four nanoscale Hitachi SEM micrographs of SDS, CTAB, and PF108 SWCNT-alginate hydrogels from x12,000 to x100,021" />
+        <figcaption><strong>Nanoscale SWCNT microstructure (10–15.6 kV, ×12,000–×100,021):</strong> fibrillar nanotube-polymer matrix and sub-micron morphology across SDS, CTAB, and PF108 dispersions (FOV down to 1.3 µm, calibrated 2 µm / 1 µm / 200 nm scale bars).</figcaption>
+      </figure>
+    </div>
 
     <figure class="fig-wide">
-      <img src="sem_segmentation.jpg" alt="Eight Hitachi SEM micrographs of PF108 SWCNT-alginate hydrogel scaffolds with red pore segmentation contours" />
-      <figcaption><strong>PF108-1 through PF108-8 (×400–×1300, original SEM):</strong> automated threshold and morphological segmentation detects fine sub-pore structure (median ~23 µm at high magnification) while flagging the field-of-view gap against the 241 µm macro-pore mean reported from lower-magnification frames in <em>IJMS</em> 2019.</figcaption>
+      <img src="sem_segmentation.jpg" alt="Eight Hitachi SEM micrographs of PF108 SWCNT-alginate hydrogel scaffolds with red pore segmentation contours" loading="lazy" />
+      <figcaption><strong>High-mag PF108-1 through PF108-8 (5.0 kV, ×400–×1300):</strong> automated Otsu/watershed segmentation yields mean 23.0 µm / median 17.5 µm (n = 73), illustrating why high-magnification fields of view (98–318 µm) and secondary-electron shadow thresholding under-measure 241 µm macro-pores.</figcaption>
     </figure>
 
     <div class="fig-grid">
       <figure>
         <img src="sem_electron_range.jpg" alt="Kanaya-Okayama electron penetration range versus accelerating voltage" loading="lazy" />
-        <figcaption><strong>Electron interaction volume:</strong> Kanaya-Okayama model gives a 2.7 µm penetration range at 12 kV in dehydrated alginate, setting the depth-resolution bound for surface topography.</figcaption>
+        <figcaption><strong>Electron interaction volume:</strong> Kanaya-Okayama range in solid dry alginate (1.6 g/cm³) is 0.64 µm at 5.0 kV and 2.75 µm at 12 kV (porous 0.1–0.5 g/cm³ extends to 8.8–43.9 µm at 12 kV).</figcaption>
       </figure>
       <figure>
         <img src="sem_pore_dist.jpg" alt="Equivalent pore diameter distribution across the eight PF108 SEM frames" loading="lazy" />
-        <figcaption><strong>Pore-size distribution:</strong> equivalent circular diameters extracted across the 8 PF108 frames with calibrated pixel scale bars from the Hitachi sidecar metadata.</figcaption>
+        <figcaption><strong>Pore-size distribution (5 kV set):</strong> equivalent circular diameters extracted using Hitachi sidecar pixel calibration; area fraction varies 0.23–0.69 across ±10 grey-level thresholds (exploratory, not validated as true pore size).</figcaption>
       </figure>
     </div>
   </section>
 
   <section aria-labelledby="h-flow">
     <div class="s-head"><span class="s-num">02</span><h2 id="h-flow">Interactive non-Newtonian bioink extrusion model</h2></div>
-    <p class="s-intro">Power-law laminar flow (τ = K·γ̇<sup>n</sup>) through a cylindrical extrusion needle. Test how shear-thinning index <em>n</em>, needle gauge, and pneumatic pressure control velocity profile flatness, wall shear stress on cells, and why syringe barrel diameter barely changes total pressure drop.</p>
+    <p class="s-intro">Power-law laminar flow (τ = K·γ̇<sup>n</sup>) through a cylindrical extrusion needle. Test how shear-thinning index <em>n</em>, needle gauge, and pneumatic pressure control velocity profile flatness, wall shear stress on cells, and why syringe barrel diameter barely changes total pressure drop. Preset <em>K</em> and <em>n</em> values are illustrative (ink rheology was not measured).</p>
 
     <div class="panel">
       <div class="preset-row" id="flowPresets">
@@ -222,19 +234,19 @@
       <div class="fig-grid">
         <figure>
           <img src="rheology_g_storage.jpg" alt="Storage modulus G prime across angular frequency 0.5 to 50 rad/s for control, PF108, SDS, and CTAB hydrogels" loading="lazy" />
-          <figcaption><strong>Rheology (0.5–50 rad/s):</strong> rubber-elasticity fit gives 1.5–3.0 mol/m³ active chain density and 8–10 nm mesh size (CTAB densest).</figcaption>
+          <figcaption><strong>Rheology (0.5–50 sweep; CSV header lists rad/s, 2019 paper lists Hz):</strong> affine rubber-elasticity fit gives 1.5–3.0 mol/m³ active chain density (phantom f = 4: 3.1–6.1 mol/m³) and 8–10 nm mesh size (CTAB densest).</figcaption>
         </figure>
         <figure>
           <img src="dma_vs_entropic.jpg" alt="DMA temperature sweep versus ideal entropic rubber elasticity prediction" loading="lazy" />
-          <figcaption><strong>DMA temperature sweeps (25–100 °C):</strong> modulus softens 32–44% on heating rather than stiffening with T, pointing to non-entropic Ca²⁺ crosslink dissociation.</figcaption>
+          <figcaption><strong>DMA temperature sweeps (25–60 °C; one run to 100 °C):</strong> modulus softens 32–44% from 25 to 60 °C rather than stiffening with T, pointing to Ca²⁺ crosslink dissociation and dehydration (absolute E′ 26–87 MPa reflects 7–49% drying shrinkage).</figcaption>
         </figure>
         <figure>
           <img src="tensile_stress_strain.jpg" alt="ASTM D638 MTS tensile stress-strain curves for alginate hydrogels" loading="lazy" />
-          <figcaption><strong>ASTM D638 tensile (1 mm/min):</strong> recovers 19.02 mm gauge length from MTS peak-strain records; linear modulus E = 110–133 kPa.</figcaption>
+          <figcaption><strong>ASTM D638 tensile (1 mm/min):</strong> recovers 19.02 mm gauge length from MTS peak-strain records; group mean E<sub>linear</sub> = 110–133 kPa (R² = 0.34–0.60 due to ±0.1–0.4 N load-cell noise).</figcaption>
         </figure>
         <figure>
           <img src="longitudinal_kinetics.jpg" alt="30-day hydrogel stability kinetics at 25 C and -4 C with Arrhenius fit" loading="lazy" />
-          <figcaption><strong>30-day Arrhenius kinetics:</strong> half-life 4.9 d at 25 °C vs 58 d at −4 °C, yielding activation energy E<sub>a</sub> = 57 ± 16 kJ/mol.</figcaption>
+          <figcaption><strong>30-day Arrhenius kinetics (fit from day 7):</strong> half-life 4.9 d at 25 °C vs 58 d at −4 °C across two temperatures, yielding activation energy E<sub>a</sub> = 57 ± 16 kJ/mol.</figcaption>
         </figure>
       </div>
     </div>
@@ -256,11 +268,11 @@
       <div class="fig-grid">
         <figure>
           <img src="cnt_percolation_mc.jpg" alt="Monte Carlo 3D stick percolation curve for HiPco SWCNT aspect ratio 33.6" loading="lazy" />
-          <figcaption><strong>3D stick percolation:</strong> ImageJ CNT aspect ratio (AR = 33.6) gives percolation threshold φ<sub>c</sub> ≈ 0.02; the 25 ppm loading sits ~1,000× below geometric percolation.</figcaption>
+          <figcaption><strong>3D stick percolation:</strong> ImageJ CNT aspect ratio (AR = 33.6; raw CSV units nm vs pixels unconfirmed) gives percolation threshold φ<sub>c</sub> ≈ 0.02; the 25 ppm loading sits ~1,000× below geometric percolation.</figcaption>
         </figure>
         <figure>
           <img src="cnt_alignment.jpg" alt="Magnetic and electric alignment energy vs thermal energy kT in a 1 T pulsed field" loading="lazy" />
-          <figcaption><strong>1 T pulsed field alignment (2020 device):</strong> magnetic torque gives U/k<sub>B</sub>T ≈ 2×10⁻⁴ for single tubes vs ~0.4 for bundles; diamagnetic water levitation requires B·dB/dz ≈ 1,364 T²/m.</figcaption>
+          <figcaption><strong>1 T pulsed field model (2020 device, not applied to measured gels):</strong> assuming Δχ = 10⁻⁵, magnetic torque gives U/k<sub>B</sub>T ≈ 2.3×10⁻⁴ for single tubes vs ~0.38 for bundles; diamagnetic water levitation requires B·dB/dz ≈ 1,364 T²/m.</figcaption>
         </figure>
       </div>
     </div>
@@ -277,7 +289,7 @@
         </figure>
         <figure>
           <img src="humidity_calibration.jpg" alt="ESP32 humidity sensor calibration against saturated NaCl and MgCl2 salt standards" loading="lazy" />
-          <figcaption><strong>ESP32 salt-activity thermodynamics:</strong> linear calibration and nonparametric checks against saturated NaCl (75.29% RH) and MgCl₂ (32.79% RH) at 25 °C achieve ±0.4% RH residual error.</figcaption>
+          <figcaption><strong>ESP32 salt-activity thermodynamics (collaborator raw readings):</strong> 2-point linear calibration against saturated NaCl (75.29% RH) and MgCl₂ (32.78% RH) at 25 °C removes a ~15% RH offset bias (−16.01 ± 0.62% RH) with ±0.4% RH 1σ propagated calibration uncertainty (0 DOF; linearity between/beyond the two salts untested).</figcaption>
         </figure>
       </div>
     </div>
