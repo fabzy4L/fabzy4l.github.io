@@ -55,6 +55,25 @@
     .s-intro { font-size: 15px; line-height: 1.75; color: var(--text-muted); margin-bottom: 1.25rem; max-width: 720px; }
     .label { font-family: var(--pixel); font-size: 9.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--text-muted); }
 
+    /* Figures */
+    .figure-frame { margin: 1.4rem 0 0; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: #0a0a09; }
+    .figure-frame img { display: block; width: 100%; height: auto; }
+    .figure-cap { padding: 10px 14px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+    .morph-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 14px 4px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--text-soft); }
+    .morph-labels span b { font-family: var(--pixel); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; font-weight: 400; display: block; margin-bottom: 2px; }
+    .morph-labels .ok-lbl { color: var(--ok); }
+    .morph-labels .warn-lbl { color: var(--accent); }
+    @media (max-width: 560px) { .morph-labels { grid-template-columns: 1fr; } }
+
+    /* Visuals */
+    .visual-card { border: 1px solid var(--hair); border-radius: 10px; background: rgba(18,18,16,0.72); padding: 14px 16px; margin-bottom: 14px; overflow-x: auto; }
+    .visual-caption { font-family: var(--pixel); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pipette-wrap { margin-top: 12px; border: 1px solid var(--hair); border-radius: 8px; background: rgba(10,10,9,0.65); padding: 10px; }
+    .qc-layout { display: grid; grid-template-columns: 156px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 640px) { .qc-layout { grid-template-columns: 1fr; } }
+    .qc-ring-box { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); padding: 16px 12px; }
+    .qc-ring-box .qc-score { margin-top: 8px; text-align: center; }
+
     /* Stage timeline */
     .timeline-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; background: rgba(18,18,16,0.7); padding: 14px 10px 8px; }
     .stage-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
@@ -137,6 +156,10 @@
     <h1>PBMC to iPSC reprogramming workflow</h1>
     <p class="lede">Integration-free reprogramming from human peripheral blood mononuclear cells turns a routine blood draw into clonal pluripotent lines, yet most failed runs lose traceability between donor handling, nucleofection, matrix transition, and clearance checks. This reference maps the workflow as process stages with measurable quality gates and bench calculators.</p>
     <p class="scope-note">Public-literature reference only. Every parameter, formula, and comparison on this page is derived from peer-reviewed literature and first-principles arithmetic. It contains no unpublished institutional SOPs, proprietary company data, or third-party figures.</p>
+    <figure class="figure-frame">
+      <img src="ipsc_hero.jpg" alt="Illustrative schematic showing peripheral blood mononuclear cells transitioning through episomal plasmid rings into a compact adherent iPSC colony on a defined matrix" width="1408" height="768" />
+      <figcaption class="figure-cap">Schematic overview: spherical suspension PBMCs (left) taking up non-integrating episomal plasmid vectors and transitioning into a compact, refractile iPSC colony on a defined monolayer matrix (right). Generated illustration, not experimental microscopy.</figcaption>
+    </figure>
   </header>
 
   <div class="divider"></div>
@@ -146,6 +169,10 @@
     <p class="s-intro">Select a stage to inspect its approximate day window, critical process parameters, typical failure modes, release gate, and the batch-record fields required to keep a reprogramming run auditable.</p>
     <div class="timeline-wrap">
       <svg id="timeline-svg" viewBox="0 0 880 116" width="100%" style="min-width:680px;display:block" role="img" aria-label="Seven-stage PBMC to iPSC reprogramming workflow diagram"></svg>
+    </div>
+    <div class="visual-card" style="margin-top:12px;">
+      <div class="visual-caption"><span>Phase Gantt schedule · approximate days</span><span>Active stage highlighted</span></div>
+      <svg id="gantt-svg" viewBox="0 0 880 202" width="100%" style="min-width:680px;display:block" role="img" aria-label="Proportional day-axis Gantt chart of PBMC to iPSC reprogramming stages"></svg>
     </div>
     <div class="stage-pills" id="stage-pills" role="tablist" aria-label="Workflow stages"></div>
     <div class="stage-panel" id="stage-panel" aria-live="polite"></div>
@@ -181,6 +208,9 @@
           <div class="metric"><span class="label">Mass / 1 mL stock</span><b id="y-mg-1ml">3.20 mg</b><small>at chosen stock mM</small></div>
           <div class="metric"><span class="label">Dilution factor</span><b id="y-df">1000×</b><small>stock / final</small></div>
         </div>
+        <div class="pipette-wrap">
+          <svg id="pipette-svg" viewBox="0 0 380 96" width="100%" style="display:block" role="img" aria-label="Live pipetting dilution schematic from stock tube to media vessel"></svg>
+        </div>
         <p class="calc-note">Standard working concentration for dissociation survival in human pluripotent stem cells is 10 µM (Watanabe et al., 2007). Formula: V<sub>stock</sub> = (C<sub>target</sub> × V<sub>media</sub>) / C<sub>stock</sub>.</p>
       </fieldset>
 
@@ -209,6 +239,9 @@
           <div class="metric"><span class="label">Density</span><b id="s-density">21,053</b><small>cells / cm²</small></div>
           <div class="metric"><span class="label">Total cells</span><b id="s-total">1.20M</b><small>across selected wells</small></div>
         </div>
+        <div class="pipette-wrap">
+          <svg id="wells-svg" viewBox="0 0 380 112" width="100%" style="display:block" role="img" aria-label="Relative well surface area comparison across plate formats"></svg>
+        </div>
         <div class="tablewrap" style="margin-top:12px;">
           <table id="scale-table">
             <thead><tr><th>Format</th><th class="num">Area (cm²)</th><th class="num">Scaled cells/well</th><th class="num">Media (mL)</th></tr></thead>
@@ -222,6 +255,10 @@
   <section aria-labelledby="h-compare">
     <div class="s-head"><span class="s-num">03</span><h2 id="h-compare">Non-integrating methods and culture systems</h2></div>
     <p class="s-intro">Comparison of the three main footprint-free reprogramming platforms evaluated by Schlaeger et al. (2015) alongside Okita et al. (2013) for episomal blood reprogramming and Fusaki et al. (2009) for Sendai virus.</p>
+    <div class="visual-card">
+      <div class="visual-caption"><span>Qualitative platform trade-offs · ordinal tiers</span><span>1 = low · 2 = moderate · 3 = high</span></div>
+      <svg id="matrix-svg" viewBox="0 0 840 198" width="100%" style="min-width:600px;display:block" role="img" aria-label="Qualitative trade-off chart comparing episomal plasmids, Sendai virus, and modified mRNA"></svg>
+    </div>
     <div class="tablewrap">
       <table>
         <thead>
@@ -263,10 +300,31 @@
     <div class="pair-grid">
       <div class="pair-card">
         <h3>Essential 8 + vitronectin</h3>
+        <svg viewBox="0 0 320 56" width="100%" style="display:block;margin:6px 0 10px" role="img" aria-label="Defined eight-component media over recombinant vitronectin diagram">
+          <rect x="4" y="4" width="312" height="24" rx="5" fill="rgba(111,220,140,0.08)" stroke="rgba(111,220,140,0.4)"/>
+          <g fill="#6fdc8c">
+            <circle cx="26" cy="16" r="4"/><circle cx="48" cy="16" r="4"/><circle cx="70" cy="16" r="4"/><circle cx="92" cy="16" r="4"/>
+            <circle cx="114" cy="16" r="4"/><circle cx="136" cy="16" r="4"/><circle cx="158" cy="16" r="4"/><circle cx="180" cy="16" r="4"/>
+          </g>
+          <text x="196" y="20" fill="#f0ede8" font-family="ui-monospace, monospace" font-size="10">8 defined factors</text>
+          <rect x="4" y="34" width="312" height="16" rx="4" fill="rgba(232,82,10,0.1)" stroke="rgba(232,82,10,0.45)"/>
+          <text x="160" y="45" text-anchor="middle" fill="#aeaaa2" font-family="ui-monospace, monospace" font-size="9.5">recombinant human vitronectin (xeno-free)</text>
+        </svg>
         <p>Chemically defined, xeno-free formulation introduced by Chen et al. (2011) that strips undefined serum albumin and complex animal matrices down to eight core components paired with recombinant human vitronectin. Lower lot-to-lot variability simplifies documentation for translational workflows.</p>
       </div>
       <div class="pair-card">
         <h3>mTeSR1 + Matrigel</h3>
+        <svg viewBox="0 0 320 56" width="100%" style="display:block;margin:6px 0 10px" role="img" aria-label="Complex supplement media over animal-derived basement membrane matrix diagram">
+          <rect x="4" y="4" width="312" height="24" rx="5" fill="rgba(232,82,10,0.06)" stroke="rgba(232,82,10,0.35)"/>
+          <g fill="#e8520a" opacity="0.85">
+            <rect x="18" y="10" width="9" height="12" rx="2"/><circle cx="38" cy="16" r="4"/><polygon points="52,21 57,11 62,21"/>
+            <rect x="70" y="12" width="11" height="8" rx="2"/><circle cx="93" cy="16" r="3.5"/><polygon points="105,21 110,11 115,21"/>
+            <circle cx="128" cy="14" r="3"/><rect x="138" y="12" width="8" height="10" rx="2"/><circle cx="158" cy="17" r="4"/>
+          </g>
+          <text x="174" y="20" fill="#f0ede8" font-family="ui-monospace, monospace" font-size="10">complex supplements</text>
+          <rect x="4" y="34" width="312" height="16" rx="4" fill="rgba(241,194,27,0.08)" stroke="rgba(241,194,27,0.4)"/>
+          <text x="160" y="45" text-anchor="middle" fill="#aeaaa2" font-family="ui-monospace, monospace" font-size="9.5">EHS basement membrane matrix (animal-derived)</text>
+        </svg>
         <p>Widely used feeder-free pairing containing more complex media supplements and an Engelbreth-Holm-Swarm (EHS) mouse sarcoma basement-membrane matrix. Offers strong attachment support during early stress windows, at the cost of animal-derived components and higher lot variability.</p>
       </div>
     </div>
@@ -275,12 +333,32 @@
   <section aria-labelledby="h-qc">
     <div class="s-head"><span class="s-num">04</span><h2 id="h-qc">Characterization and release checklist</h2></div>
     <p class="s-intro">Baseline quality gates informed by the ISSCR 2023 Standards for Human Stem Cell Use in Basic Research (Ludwig et al., 2023). Check items to track batch readiness locally in your browser.</p>
+    <figure class="figure-frame" style="margin:0 0 18px;">
+      <img src="ipsc_morphology.jpg" alt="Side-by-side illustrative comparison of a compact round undifferentiated iPSC colony with sharp borders on the left and a spreading spontaneously differentiating colony with irregular periphery on the right" width="1408" height="768" />
+      <div class="morph-labels">
+        <span><b class="ok-lbl">Target morphology</b>Compact colony, sharp phase-bright border, tightly packed cells with high nuclear-to-cytoplasmic ratio.</span>
+        <span><b class="warn-lbl">Drift / differentiation flag</b>Flattened spreading colony, irregular fuzzy periphery, enlarged elongated cells radiating outward.</span>
+      </div>
+      <figcaption class="figure-cap" style="border-top:none;padding-top:4px;">Generated illustration for visual screening orientation only, not an experimental micrograph.</figcaption>
+    </figure>
     <div class="qc-head-bar">
-      <span class="qc-score" id="qc-score">0 / 7 complete</span>
+      <span class="label">ISSCR 2023 baseline readiness</span>
       <button type="button" class="qc-reset" id="qc-reset">Reset checklist</button>
     </div>
-    <div class="qc-progress" aria-hidden="true"><span id="qc-bar"></span></div>
-    <div class="qc-list" id="qc-list"></div>
+    <div class="qc-layout">
+      <div class="qc-ring-box">
+        <svg id="qc-ring-svg" viewBox="0 0 120 120" width="112" height="112" role="img" aria-label="QC checklist completion ring">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(200,196,188,0.12)" stroke-width="10"/>
+          <circle id="qc-ring-fg" cx="60" cy="60" r="48" fill="none" stroke="#6fdc8c" stroke-width="10" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="301.59" stroke-dashoffset="301.59" style="transition:stroke-dashoffset .25s ease"/>
+          <text id="qc-ring-pct" x="60" y="65" text-anchor="middle" fill="#f0ede8" font-family="Silkscreen, ui-monospace, monospace" font-size="18">0%</text>
+        </svg>
+        <span class="qc-score" id="qc-score">0 / 7 complete</span>
+      </div>
+      <div>
+        <div class="qc-progress" aria-hidden="true"><span id="qc-bar"></span></div>
+        <div class="qc-list" id="qc-list"></div>
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="h-refs">
@@ -467,20 +545,121 @@
     `;
   }
 
+  function renderGantt() {
+    const gsvg = document.getElementById('gantt-svg');
+    const ns = 'http://www.w3.org/2000/svg';
+    gsvg.innerHTML = '';
+    const x0 = 152, x1 = 852, span = x1 - x0;
+    const minDay = -7, maxDay = 42;
+    const mapX = (d) => x0 + ((d - minDay) / (maxDay - minDay)) * span;
+    const ticks = [-7, 0, 7, 14, 21, 28, 35, 42];
+    const bars = [
+      { label: '1. Collection', start: -7, end: -6, tag: 'D−7' },
+      { label: '2. Isolation', start: -6, end: -5.4, tag: 'D−6' },
+      { label: '3. Expansion', start: -6, end: 0, tag: 'D−6 → 0' },
+      { label: '4. Delivery', start: -0.3, end: 0.6, tag: 'D0' },
+      { label: '5. Induction', start: 1, end: 14, tag: 'D1 → 14' },
+      { label: '6. Clones', start: 14, end: 30, tag: 'D14 → 30+' },
+      { label: '7. Release QC', start: 30, end: 42, tag: 'P5 → P15+' }
+    ];
+
+    ticks.forEach(t => {
+      const tx = mapX(t);
+      const gl = document.createElementNS(ns, 'line');
+      gl.setAttribute('x1', tx); gl.setAttribute('y1', 18);
+      gl.setAttribute('x2', tx); gl.setAttribute('y2', 178);
+      gl.setAttribute('stroke', t === 0 ? 'rgba(232,82,10,0.45)' : 'rgba(200,196,188,0.1)');
+      gl.setAttribute('stroke-dasharray', t === 0 ? '3 3' : '');
+      gsvg.appendChild(gl);
+
+      const tl = document.createElementNS(ns, 'text');
+      tl.setAttribute('x', tx); tl.setAttribute('y', 194);
+      tl.setAttribute('text-anchor', 'middle');
+      tl.setAttribute('fill', t === 0 ? '#e8520a' : '#948f87');
+      tl.setAttribute('font-family', 'ui-monospace, monospace');
+      tl.setAttribute('font-size', '10');
+      tl.textContent = t === 0 ? 'D0' : (t < 0 ? `D−${Math.abs(t)}` : `D${t}`);
+      gsvg.appendChild(tl);
+    });
+
+    bars.forEach((b, i) => {
+      const y = 24 + i * 22;
+      const active = i === activeIdx;
+      const g = document.createElementNS(ns, 'g');
+      g.style.cursor = 'pointer';
+      g.addEventListener('click', () => selectStage(i));
+
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', 8); lbl.setAttribute('y', y + 12);
+      lbl.setAttribute('fill', active ? '#f0ede8' : '#aeaaa2');
+      lbl.setAttribute('font-family', 'Georgia, serif');
+      lbl.setAttribute('font-size', '11.5');
+      lbl.textContent = b.label;
+      g.appendChild(lbl);
+
+      const rx = mapX(b.start);
+      const rw = Math.max(10, mapX(b.end) - rx);
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', rx); rect.setAttribute('y', y + 2);
+      rect.setAttribute('width', rw); rect.setAttribute('height', 14);
+      rect.setAttribute('rx', '3');
+      rect.setAttribute('fill', active ? '#e8520a' : (i === 6 ? 'rgba(111,220,140,0.28)' : 'rgba(232,82,10,0.32)'));
+      rect.setAttribute('stroke', active ? '#f0ede8' : (i === 6 ? '#6fdc8c' : 'rgba(232,82,10,0.7)'));
+      rect.setAttribute('stroke-width', active ? '1.2' : '0.8');
+      g.appendChild(rect);
+
+      const tg = document.createElementNS(ns, 'text');
+      tg.setAttribute('x', Math.min(846, rx + rw + 6));
+      tg.setAttribute('y', y + 12);
+      tg.setAttribute('fill', active ? '#f0ede8' : '#948f87');
+      tg.setAttribute('font-family', 'ui-monospace, monospace');
+      tg.setAttribute('font-size', '9.5');
+      if (b.end > 36) { tg.setAttribute('x', rx - 6); tg.setAttribute('text-anchor', 'end'); }
+      tg.textContent = b.tag;
+      g.appendChild(tg);
+
+      gsvg.appendChild(g);
+    });
+  }
+
   function selectStage(i) {
     activeIdx = i;
     renderTimeline();
+    renderGantt();
     renderPills();
     renderPanel();
   }
 
   selectStage(0);
 
-  /* Y-27632 calculator */
+  /* Y-27632 calculator + pipetting schematic */
   const yForm = document.getElementById('y-form');
   const yStock = document.getElementById('y-stock');
   const yTarget = document.getElementById('y-target');
   const yVol = document.getElementById('y-vol');
+
+  function renderPipette(stockMM, targetUM, volML, addUL, df) {
+    const psvg = document.getElementById('pipette-svg');
+    const fillPct = Math.min(1, Math.max(0.18, volML / 25));
+    const fillH = Math.round(40 * fillPct);
+    psvg.innerHTML = `
+      <rect x="20" y="22" width="46" height="54" rx="8" fill="rgba(232,82,10,0.08)" stroke="#e8520a" stroke-width="1.3"/>
+      <rect x="23" y="42" width="40" height="31" rx="5" fill="rgba(232,82,10,0.42)"/>
+      <text x="43" y="14" text-anchor="middle" fill="#aeaaa2" font-family="ui-monospace, monospace" font-size="9.5">STOCK</text>
+      <text x="43" y="90" text-anchor="middle" fill="#f0ede8" font-family="ui-monospace, monospace" font-size="9.5">${stockMM} mM</text>
+
+      <path d="M 78 44 Q 186 12 276 44" fill="none" stroke="#e8520a" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <polygon points="274,40 282,45 273,48" fill="#e8520a"/>
+      <rect x="130" y="12" width="102" height="22" rx="4" fill="#121210" stroke="rgba(232,82,10,0.55)"/>
+      <text x="181" y="27" text-anchor="middle" fill="#f0ede8" font-family="ui-monospace, monospace" font-size="10.5">${addUL >= 100 ? addUL.toFixed(0) : addUL.toFixed(1)} µL</text>
+      <text x="181" y="64" text-anchor="middle" fill="#948f87" font-family="ui-monospace, monospace" font-size="9.5">${df >= 10 ? df.toFixed(0) : df.toFixed(1)}× dilution</text>
+
+      <rect x="292" y="22" width="66" height="54" rx="8" fill="rgba(111,220,140,0.06)" stroke="#6fdc8c" stroke-width="1.3"/>
+      <rect x="295" y="${73 - fillH}" width="60" height="${fillH}" rx="4" fill="rgba(111,220,140,0.34)"/>
+      <text x="325" y="14" text-anchor="middle" fill="#aeaaa2" font-family="ui-monospace, monospace" font-size="9.5">${volML} mL MEDIA</text>
+      <text x="325" y="90" text-anchor="middle" fill="#6fdc8c" font-family="ui-monospace, monospace" font-size="9.5">${targetUM} µM final</text>
+    `;
+  }
 
   function updateY() {
     const mw = parseFloat(yForm.value) || 320.26;
@@ -494,11 +673,12 @@
     document.getElementById('y-add-ul').textContent = addUL >= 100 ? `${addUL.toFixed(0)} µL` : `${addUL.toFixed(1)} µL`;
     document.getElementById('y-mg-1ml').textContent = `${mg1mL.toFixed(2)} mg`;
     document.getElementById('y-df').textContent = df >= 10 ? `${df.toFixed(0)}×` : `${df.toFixed(1)}×`;
+    renderPipette(stockMM, targetUM, volML, addUL, df);
   }
   [yForm, yStock, yTarget, yVol].forEach(el => el.addEventListener('input', updateY));
   updateY();
 
-  /* Seeding scaler */
+  /* Seeding scaler + proportional well-area SVG */
   const FORMATS = [
     { name: '6-well', area: 9.5, media: '2.0' },
     { name: '12-well', area: 3.8, media: '1.0' },
@@ -517,6 +697,32 @@
     return Math.round(n).toLocaleString('en-US');
   }
 
+  function renderWellsSVG(refArea, density) {
+    const wsvg = document.getElementById('wells-svg');
+    const ordered = [
+      { name: '10 cm', area: 55.0 },
+      { name: '6-w', area: 9.5 },
+      { name: '12-w', area: 3.8 },
+      { name: '24-w', area: 1.9 },
+      { name: '48-w', area: 0.95 },
+      { name: '96-w', area: 0.32 }
+    ];
+    const maxR = 32;
+    const xs = [46, 118, 178, 232, 282, 330];
+    const intensity = Math.min(0.65, Math.max(0.12, density / 60000));
+    wsvg.innerHTML = ordered.map((f, idx) => {
+      const r = Math.max(5.5, Math.sqrt(f.area / 55.0) * maxR);
+      const isRef = Math.abs(f.area - refArea) < 0.01;
+      const stroke = isRef ? '#e8520a' : 'rgba(200,196,188,0.4)';
+      const fill = isRef ? `rgba(232,82,10,${intensity.toFixed(2)})` : `rgba(111,220,140,${(intensity * 0.65).toFixed(2)})`;
+      return `
+        <circle cx="${xs[idx]}" cy="46" r="${r.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${isRef ? 2 : 1.1}"/>
+        <text x="${xs[idx]}" y="94" text-anchor="middle" fill="${isRef ? '#f0ede8' : '#aeaaa2'}" font-family="ui-monospace, monospace" font-size="9.5">${f.name}</text>
+        <text x="${xs[idx]}" y="106" text-anchor="middle" fill="#948f87" font-family="ui-monospace, monospace" font-size="8.5">${f.area}cm²</text>
+      `;
+    }).join('');
+  }
+
   function updateScale() {
     const refArea = parseFloat(sRef.value) || 9.5;
     const cells = Math.max(0, parseFloat(sCells.value) || 0);
@@ -528,9 +734,46 @@
       const scaled = density * f.area;
       return `<tr><td>${f.name}</td><td class="num">${f.area}</td><td class="num">${fmtCells(scaled)}</td><td class="num">${f.media}</td></tr>`;
     }).join('');
+    renderWellsSVG(refArea, density);
   }
   [sRef, sCells, sCount].forEach(el => el.addEventListener('input', updateScale));
   updateScale();
+
+  /* Qualitative method comparison dot-matrix SVG */
+  (function renderMatrix() {
+    const msvg = document.getElementById('matrix-svg');
+    const dims = [
+      'Lower reagent cost',
+      'Lower hands-on burden',
+      'Blood / PBMC applicability',
+      'Rapid vector clearance',
+      'No DNA integration risk'
+    ];
+    const platforms = [
+      { name: 'Episomal plasmids', color: '#e8520a', scores: [3, 2, 3, 2, 3] },
+      { name: 'Sendai virus (SeV)', color: '#6fdc8c', scores: [1, 3, 3, 2, 3] },
+      { name: 'Modified mRNA', color: '#58a6ff', scores: [2, 1, 1, 3, 3] }
+    ];
+    let out = '';
+    platforms.forEach((p, pi) => {
+      const cx = 310 + pi * 195;
+      out += `<text x="${cx}" y="22" text-anchor="middle" fill="${p.color}" font-family="Silkscreen, ui-monospace, monospace" font-size="10">${p.name}</text>`;
+    });
+    dims.forEach((d, di) => {
+      const y = 52 + di * 30;
+      out += `<line x1="12" y1="${y + 12}" x2="828" y2="${y + 12}" stroke="rgba(200,196,188,0.08)"/>`;
+      out += `<text x="16" y="${y + 3}" fill="#c8c4bc" font-family="Georgia, serif" font-size="12.5">${d}</text>`;
+      platforms.forEach((p, pi) => {
+        const score = p.scores[di];
+        const bx = 266 + pi * 195;
+        for (let k = 0; k < 3; k++) {
+          const filled = k < score;
+          out += `<rect x="${bx + k * 31}" y="${y - 9}" width="24" height="12" rx="3" fill="${filled ? p.color : 'rgba(200,196,188,0.09)'}" opacity="${filled ? '0.9' : '1'}"/>`;
+        }
+      });
+    });
+    msvg.innerHTML = out;
+  })();
 
   /* ISSCR 2023 QC checklist */
   const QC_ITEMS = [
@@ -571,8 +814,14 @@
       });
       qcList.appendChild(label);
     });
+    const pct = Math.round((done / QC_ITEMS.length) * 100);
     qcScore.textContent = `${done} / ${QC_ITEMS.length} complete`;
-    qcBar.style.width = `${Math.round((done / QC_ITEMS.length) * 100)}%`;
+    qcBar.style.width = `${pct}%`;
+    const ringFg = document.getElementById('qc-ring-fg');
+    const ringPct = document.getElementById('qc-ring-pct');
+    const circ = 2 * Math.PI * 48;
+    ringFg.setAttribute('stroke-dashoffset', (circ * (1 - done / QC_ITEMS.length)).toFixed(2));
+    ringPct.textContent = `${pct}%`;
   }
   document.getElementById('qc-reset').addEventListener('click', () => {
     qcState = {};
