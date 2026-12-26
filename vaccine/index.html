@@ -4,9 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Multi-epitope vaccine design · SARS-CoV-2 S1</title>
-<meta name="description" content="In silico immunoinformatics pipeline scanning SARS-CoV-2 spike S1 through IEDB binding predictions, NetChop cleavage redesign, AlphaFold2, RFdiffusion, HDOCKlite and ODE immune kinetics. Fabian Alvarez-Primo, PhD." />
-<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
-<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+<meta name="description" content="In silico immunoinformatics pipeline scanning SARS-CoV-2 spike S1 through 44,332 IEDB binding predictions, a 1,000-decoy IEDB benchmark, NetChop cleavage redesign, official IEDB population coverage (v3.1 to v4), AlphaFold2, RFdiffusion, HDOCKlite and ODE immune kinetics. Fabian Alvarez-Primo, PhD." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e8520a' stroke-width='3'/%3E%3C/svg%3E" />
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
   :root {
@@ -48,11 +47,11 @@
   .plot .lig.focus { fill: var(--ink); }
   .plot .val { font-size: 11.5px; font-family: var(--serif); }
   .cap { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); line-height: 1.9; }
-  table { border-collapse: collapse; width: 100%; min-width: 520px; margin: 1.2rem 0 0.6rem; font-size: 0.93rem; }
-  th { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); text-align: right; font-weight: normal; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--hair); }
+  table { border-collapse: collapse; width: 100%; min-width: 540px; margin: 1.2rem 0 0.6rem; font-size: 0.92rem; }
+  th { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted); text-align: right; font-weight: normal; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--hair); }
   th:first-child, td:first-child { text-align: left; }
-  td { padding: 0.62rem 0.75rem; text-align: right; border-bottom: 1px solid rgba(200,196,188,0.05); color: var(--text-soft); }
-  td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; color: var(--ink); letter-spacing: 0.02em; }
+  td { padding: 0.6rem 0.7rem; text-align: right; border-bottom: 1px solid rgba(200,196,188,0.05); color: var(--text-soft); }
+  td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.84rem; color: var(--ink); letter-spacing: 0.02em; }
   td.hi { color: var(--accent); }
   .fig { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 1.5rem 0 0.5rem; }
   .fig img { width: 100%; height: auto; display: block; border: 1px solid var(--hair); }
@@ -61,7 +60,7 @@
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 2.6rem; }
   .metric { border: 1px solid var(--hair); padding: 12px 14px; background: rgba(232,82,10,0.03); }
   .metric .k { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
-  .metric .v { font-size: 1.25rem; color: var(--ink); line-height: 1.25; }
+  .metric .v { font-size: 1.22rem; color: var(--ink); line-height: 1.25; }
   .metric .v.accent { color: var(--accent); }
   ul.flags { margin: 0.8rem 0 0; padding-left: 1.2rem; color: var(--text-soft); font-size: 0.96rem; line-height: 1.7; }
   ul.flags li { margin-bottom: 0.55rem; }
@@ -78,23 +77,25 @@
   <div class="sub">SARS-CoV-2 Spike S1 · IEDB · NetChop 3.1 · AlphaFold2 · RFdiffusion · HDOCKlite · ODE</div>
 
   <p class="lede">
-    An immunoinformatics pipeline scanning the 685-residue SARS-CoV-2 spike S1 subunit
-    (UniProt P0DTC2) from 44,332 IEDB binding predictions down to a 142-residue candidate
-    peptide construct, v3.1. Every step is computational. No peptide has been synthesized
-    and no binding, immunogenicity or protection has been measured experimentally.
+    A purely computational immunoinformatics pipeline scanning the 685-residue SARS-CoV-2
+    spike S1 subunit (UniProt P0DTC2) from 44,332 IEDB binding predictions through a
+    1,000-decoy IEDB benchmark, proteasomal cleavage redesign (v3 to v3.1), a Cys-free
+    broad-HLA redesign (v4, raising World population coverage from 37.84% to 76.09%),
+    3D backbone checks, rigid-body docking and ODE immune kinetics. No construct has been
+    synthesized and no biological activity has been measured.
   </p>
 
-  <div class="metrics" aria-label="Lead construct summary metrics">
+  <div class="metrics" aria-label="Pipeline summary metrics">
     <div class="metric"><div class="k">IEDB predictions</div><div class="v">44,332</div></div>
     <div class="metric"><div class="k">Strong binders</div><div class="v accent">74 (0.167%)</div></div>
-    <div class="metric"><div class="k">Lead construct v3.1</div><div class="v">142 aa · 15.1 kDa</div></div>
-    <div class="metric"><div class="k">NetChop max (v3)</div><div class="v accent">0.948 at K77</div></div>
-    <div class="metric"><div class="k">RFdiffusion mean</div><div class="v">0.938 (n=16)</div></div>
-    <div class="metric"><div class="k">AllerTop v2.1</div><div class="v">Non-allergen</div></div>
+    <div class="metric"><div class="k">Decoy IC50 gap</div><div class="v">6.6 vs 3,683 nM</div></div>
+    <div class="metric"><div class="k">World HLA (v3.1 → v4)</div><div class="v accent">37.8% → 76.1%</div></div>
+    <div class="metric"><div class="k">RFdiffusion (v3)</div><div class="v">6/6 · mean 0.938</div></div>
+    <div class="metric"><div class="k">v4 free Cys / II</div><div class="v">0 Cys · II 40.10</div></div>
   </div>
 
   <section>
-    <div class="s-head"><span class="s-num">01</span><h2>Epitope screening</h2></div>
+    <div class="s-head"><span class="s-num">01</span><h2>Epitope screening and decoy benchmark</h2></div>
     <p>
       Overlapping sliding windows generated 4,274 class-specific candidates (3,380 MHC-I across
       8 to 12 residues, 894 MHC-II across 12, 15, 18 and 20 residues), which comprise 4,049
@@ -166,23 +167,113 @@
         </tbody>
       </table>
     </div>
-    <p class="cap">Values from results/labops_manifest.json and verified_strong_binders.csv · VaxiJen virus model threshold = 0.40</p>
+    <p class="cap">v3.1 epitopes from results/labops_manifest.json and verified_strong_binders.csv · VaxiJen virus threshold = 0.40</p>
     <p>
-      Four of the six lead epitopes pass the 0.40 VaxiJen v2.0 antigenicity threshold on their
-      own. The full 142-residue construct scores 0.2592 overall because the signal peptide,
-      linkers and His6 tag dilute the antigenic segments. AllerTop v2.1 classifies v3.1 as a
-      non-allergen (closest match BCL9L_HUMAN). No toxicity predictor was run.
+      To replace an earlier retracted synthetic decoy test, all 1,000 composition-matched
+      shuffled decoys (100 per parent across 10 top S1 epitopes) were scored directly on the
+      live IEDB REST API (9,800 predictions: 6,600 MHC-I, 3,200 MHC-II). On the matched primary
+      allele, the 10 parent epitopes show a median IC50 of 6.61 nM versus 3,682.74 nM for their
+      shuffled decoys (557× weaker; two-sample KS D = 0.924, p = 1.65 × 10⁻⁸; Mann-Whitney U =
+      109, z = −5.33, p = 9.90 × 10⁻⁸). Against all 9,800 decoy predictions (median 12,111 nM),
+      the 74 S1 strong binders separate at KS D = 0.961 (p = 3.19 × 10⁻⁶¹). Composition-matched
+      shuffles still yield 3.7% strong binders on the parent allele (37/1,000) and 1.43% across
+      all alleles (140/9,800), showing that amino acid composition raises baseline binding odds
+      while sequence order drives the main affinity separation.
     </p>
+    <div class="scroller"><svg viewBox="0 0 760 385" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Real IEDB NetMHCpan/NetMHCIIpan IC50 comparison of 10 SARS-CoV-2 S1 epitopes against 1,000 composition-matched shuffled decoys">
+<circle cx="195" cy="20" r="4.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"/>
+<text x="207" y="24" class="ax">REAL S1 EPITOPE (MED. 6.6 nM)</text>
+<circle cx="448" cy="20" r="4.5" fill="#c8c4bc" fill-opacity="0.24" stroke="#c8c4bc" stroke-width="1.2"/>
+<text x="460" y="24" class="ax">100 SHUFFLED DECOYS MEDIAN (3,683 nM)</text>
+<line x1="195.0" y1="38" x2="195.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="195.0" y="354" text-anchor="middle" class="ax">1</text>
+<line x1="297.0" y1="38" x2="297.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="297.0" y="354" text-anchor="middle" class="ax">10</text>
+<line x1="368.3" y1="38" x2="368.3" y2="338" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.65"/>
+<text x="368.3" y="354" text-anchor="middle" style="font-size:9.5px;fill:#e8520a">50</text>
+<line x1="399.0" y1="38" x2="399.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="399.0" y="354" text-anchor="middle" class="ax">100</text>
+<line x1="501.0" y1="38" x2="501.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="501.0" y="354" text-anchor="middle" class="ax">1k</text>
+<line x1="603.0" y1="38" x2="603.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="603.0" y="354" text-anchor="middle" class="ax">10k</text>
+<line x1="705.0" y1="38" x2="705.0" y2="338" stroke="rgba(200,196,188,0.07)"/>
+<text x="705.0" y="354" text-anchor="middle" class="ax">100k</text>
+<text x="450.0" y="375" text-anchor="middle" class="ax">PREDICTED IEDB IC50 (nM, LOG10 SCALE) · MATCHED PRIMARY ALLELE</text>
+<text x="183" y="60" text-anchor="end" class="lig focus">VLSFELLHAPATVCG</text>
+<line x1="257.1" y1="56" x2="401.2" y2="56" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="277.0" y1="51" x2="277.0" y2="61" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>VLSFELLHAPATVCG min decoy: 6.36 nM (1/100 strong binders)</title></line>
+<circle cx="401.2" cy="56" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>VLSFELLHAPATVCG 100 shuffled decoys on HLA-DRB1*01:01: median 105.0 nM · min 6.36 nM · 1% strong binders</title></circle>
+<circle cx="257.1" cy="56" r="4.8" fill="#a6633c" fill-opacity="0.34" stroke="#a6633c" stroke-width="1.3"><title>VLSFELLHAPATVCG (HLA-DRB1*01:01): 4.06 nM</title></circle>
+<text x="410.2" y="60" class="val" fill="#aeaaa2">105</text>
+<text x="183" y="89" text-anchor="end" class="lig focus">LPFNDGVYF</text>
+<line x1="257.7" y1="85" x2="632.0" y2="85" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="246.0" y1="80" x2="246.0" y2="90" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>LPFNDGVYF min decoy: 3.16 nM (3/100 strong binders)</title></line>
+<circle cx="632.0" cy="85" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>LPFNDGVYF 100 shuffled decoys on HLA-B*35:01: median 19249.56 nM · min 3.16 nM · 3% strong binders</title></circle>
+<circle cx="257.7" cy="85" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>LPFNDGVYF (HLA-B*35:01): 4.12 nM</title></circle>
+<text x="641.0" y="89" class="val" fill="#aeaaa2">19,250</text>
+<text x="183" y="118" text-anchor="end" class="lig focus">YLQPRTFLL</text>
+<line x1="259.6" y1="114" x2="624.7" y2="114" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="338.0" y1="109" x2="338.0" y2="119" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>YLQPRTFLL min decoy: 25.25 nM (4/100 strong binders)</title></line>
+<circle cx="624.7" cy="114" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>YLQPRTFLL 100 shuffled decoys on HLA-A*02:01: median 16315.16 nM · min 25.25 nM · 4% strong binders</title></circle>
+<circle cx="259.6" cy="114" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>YLQPRTFLL (HLA-A*02:01): 4.3 nM</title></circle>
+<text x="633.7" y="118" class="val" fill="#aeaaa2">16,315</text>
+<text x="183" y="147" text-anchor="end" class="lig focus">RLFRKSNLK</text>
+<line x1="264.7" y1="143" x2="643.6" y2="143" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="307.5" y1="138" x2="307.5" y2="148" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>RLFRKSNLK min decoy: 12.68 nM (5/100 strong binders)</title></line>
+<circle cx="643.6" cy="143" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>RLFRKSNLK 100 shuffled decoys on HLA-A*03:01: median 25018.91 nM · min 12.68 nM · 5% strong binders</title></circle>
+<circle cx="264.7" cy="143" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>RLFRKSNLK (HLA-A*03:01): 4.82 nM</title></circle>
+<text x="652.6" y="147" class="val" fill="#aeaaa2">25,019</text>
+<text x="183" y="176" text-anchor="end" class="lig focus">FPNITNLCPF</text>
+<line x1="269.7" y1="172" x2="642.5" y2="172" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="316.2" y1="167" x2="316.2" y2="177" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>FPNITNLCPF min decoy: 15.42 nM (2/100 strong binders)</title></line>
+<circle cx="642.5" cy="172" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>FPNITNLCPF 100 shuffled decoys on HLA-B*35:01: median 24372.42 nM · min 15.42 nM · 2% strong binders</title></circle>
+<circle cx="269.7" cy="172" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>FPNITNLCPF (HLA-B*35:01): 5.4 nM</title></circle>
+<text x="651.5" y="176" class="val" fill="#aeaaa2">24,372</text>
+<text x="183" y="205" text-anchor="end" class="lig focus">VASQSIIAY</text>
+<line x1="286.1" y1="201" x2="624.7" y2="201" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="294.1" y1="196" x2="294.1" y2="206" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>VASQSIIAY min decoy: 9.37 nM (4/100 strong binders)</title></line>
+<circle cx="624.7" cy="201" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>VASQSIIAY 100 shuffled decoys on HLA-B*35:01: median 16336.8 nM · min 9.37 nM · 4% strong binders</title></circle>
+<circle cx="286.1" cy="201" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>VASQSIIAY (HLA-B*35:01): 7.81 nM</title></circle>
+<text x="633.7" y="205" class="val" fill="#aeaaa2">16,337</text>
+<text x="183" y="234" text-anchor="end" class="lig focus">LYNSASFSTF</text>
+<line x1="288.0" y1="230" x2="606.9" y2="230" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="296.8" y1="225" x2="296.8" y2="235" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>LYNSASFSTF min decoy: 9.95 nM (4/100 strong binders)</title></line>
+<circle cx="606.9" cy="230" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>LYNSASFSTF 100 shuffled decoys on HLA-A*24:02: median 10924.12 nM · min 9.95 nM · 4% strong binders</title></circle>
+<circle cx="288.0" cy="230" r="4.8" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>LYNSASFSTF (HLA-A*24:02): 8.16 nM</title></circle>
+<text x="615.9" y="234" class="val" fill="#aeaaa2">10,924</text>
+<text x="183" y="263" text-anchor="end" class="lig focus">QTLLALHRSYLTPGD</text>
+<line x1="296.4" y1="259" x2="490.7" y2="259" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="319.5" y1="254" x2="319.5" y2="264" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>QTLLALHRSYLTPGD min decoy: 16.61 nM (2/100 strong binders)</title></line>
+<circle cx="490.7" cy="259" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>QTLLALHRSYLTPGD 100 shuffled decoys on HLA-DRB1*15:01: median 792.49 nM · min 16.61 nM · 2% strong binders</title></circle>
+<circle cx="296.4" cy="259" r="4.8" fill="#a6633c" fill-opacity="0.34" stroke="#a6633c" stroke-width="1.3"><title>QTLLALHRSYLTPGD (HLA-DRB1*15:01): 9.87 nM</title></circle>
+<text x="499.7" y="263" class="val" fill="#aeaaa2">792</text>
+<text x="183" y="292" text-anchor="end" class="lig focus">INITRFQTLLALHRS</text>
+<line x1="302.1" y1="288" x2="393.1" y2="288" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="268.2" y1="283" x2="268.2" y2="293" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>INITRFQTLLALHRS min decoy: 5.22 nM (12/100 strong binders)</title></line>
+<circle cx="393.1" cy="288" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>INITRFQTLLALHRS 100 shuffled decoys on HLA-DRB1*15:01: median 87.44 nM · min 5.22 nM · 12% strong binders</title></circle>
+<circle cx="302.1" cy="288" r="4.8" fill="#a6633c" fill-opacity="0.34" stroke="#a6633c" stroke-width="1.3"><title>INITRFQTLLALHRS (HLA-DRB1*15:01): 11.23 nM</title></circle>
+<text x="402.1" y="292" class="val" fill="#aeaaa2">87</text>
+<text x="183" y="321" text-anchor="end" class="lig focus">QTLLALHRSYLT</text>
+<line x1="364.4" y1="317" x2="534.0" y2="317" stroke="#c8c4bc" stroke-opacity="0.28" stroke-width="1.4"/>
+<line x1="377.2" y1="312" x2="377.2" y2="322" stroke="#c8c4bc" stroke-opacity="0.45" stroke-width="1.1"><title>QTLLALHRSYLT min decoy: 61.19 nM (0/100 strong binders)</title></line>
+<circle cx="534.0" cy="317" r="4.2" fill="#c8c4bc" fill-opacity="0.22" stroke="#c8c4bc" stroke-width="1.1"><title>QTLLALHRSYLT 100 shuffled decoys on HLA-DRB1*15:01: median 2108.49 nM · min 61.19 nM · 0% strong binders</title></circle>
+<circle cx="364.4" cy="317" r="4.8" fill="#a6633c" fill-opacity="0.34" stroke="#a6633c" stroke-width="1.3"><title>QTLLALHRSYLT (HLA-DRB1*15:01): 45.82 nM</title></circle>
+<text x="543.0" y="321" class="val" fill="#aeaaa2">2,108</text>
+</svg></div>
+    <p class="cap">Real IEDB decoy benchmark (results/decoy_benchmark_verified.json) · colored dots: parent S1 epitopes; gray dots: median of 100 shuffles; vertical tick: strongest decoy · hover for values</p>
   </section>
 
   <section>
-    <div class="s-head"><span class="s-num">02</span><h2>Construct design and cleavage redesign</h2></div>
+    <div class="s-head"><span class="s-num">02</span><h2>Construct design, cleavage redesign and v4</h2></div>
     <p>
       The modular construct pairs an N-terminal signal peptide and the RS09 TLR4 agonist
       (APPHALS) with two MHC-II epitopes, four MHC-I epitopes and a C-terminal His6 tag joined
-      by GPGPG, KKGPGPG, AAY and GGGSPAPAPGS linkers. BioPython ProtParam estimates a
-      molecular weight of 15.1 kDa, a theoretical pI of 10.13, GRAVY −0.147 and an instability
-      index of 42.64. Because of the high pI, HEK293 expression is noted over bacterial hosts.
+      by GPGPG, KKGPGPG, AAY and GGGSPAPAPGS linkers. NetChop 3.1 (C-term 3.0) flagged the
+      double-dibasic junction KKGPGPGKK at residues 70 to 78 of v3_optimized: K70 (0.947),
+      K71 (0.788), K77 (0.948) and K78 (0.799) exceeded the 0.70 redesign gate, with an
+      adjacent LPFNDGVYF N-terminal score of 0.815. Removing the trailing KK pair (77 to 78)
+      yielded v3.1 (142 aa).
     </p>
     <div class="scroller"><svg viewBox="0 0 760 185" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Linear map of v3.1 142 amino acid multi-epitope vaccine construct">
 <rect x="24" y="14" width="12" height="10" fill="#f0ede8" fill-opacity="0.24" stroke="#f0ede8" stroke-width="1"/>
@@ -242,27 +333,6 @@
 <text x="380.0" y="166" text-anchor="middle" class="ax">V3.1 AMINO ACID POSITION (142 AA · 15.1 KDA · pI 10.13 · GRAVY −0.147)</text>
 </svg></div>
     <p class="cap">Linear domain layout of v3.1 (142 aa) · hover any segment for exact residue coordinates</p>
-    <div class="scroller">
-      <table>
-        <thead>
-          <tr><th>Construct</th><th>Length (aa)</th><th>MW (kDa)</th><th>pI</th><th>GRAVY</th><th>Instability</th><th>NetChop gate</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>v1_standard</td><td>171</td><td>15.0</td><td>9.90</td><td>0.009</td><td>46.23</td><td>Not run</td></tr>
-          <tr><td>v2_alternating</td><td>172</td><td>15.1</td><td>9.70</td><td>0.072</td><td>41.04</td><td>Not run</td></tr>
-          <tr><td>v3_optimized</td><td>144</td><td>15.3</td><td>10.22</td><td>−0.199</td><td>41.01</td><td>Blocked</td></tr>
-          <tr><td>v3.1 (single KK)</td><td class="hi">142</td><td class="hi">15.1</td><td class="hi">10.13</td><td class="hi">−0.147</td><td class="hi">42.64</td><td class="hi">Cleared (edit)</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="cap">Physicochemical values computed uniformly with BioPython ProtParam (results/solubility_prescreen.json); lengths and MW from README.md and ARTICLE_Multi_Epitope_Vaccine_Design.md</p>
-    <p>
-      NetChop 3.1 (C-term 3.0 model) flagged the double-dibasic junction KKGPGPGKK at
-      residues 70 to 78 of v3_optimized: K70 (0.947), K71 (0.788), K77 (0.948) and K78 (0.799)
-      all exceeded the 0.70 redesign gate, with an adjacent LPFNDGVYF N-terminal score of
-      0.815. Removing the trailing KK pair (residues 77 to 78) produced v3.1, though v3.1
-      itself was not resubmitted to NetChop after the edit.
-    </p>
     <div class="scroller"><svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="NetChop 3.1 per-residue proteasomal cleavage probability across v3_optimized showing the KK-GPGPG-KK junction">
 <rect x="381.8" y="42" width="42.8" height="182" fill="#e8520a" fill-opacity="0.14"/>
 <text x="403.1" y="34" text-anchor="middle" style="font-size:9px;fill:#e8520a">KK-GPGPG-KK (70–78)</text>
@@ -436,18 +506,128 @@
 <text class="ax" transform="translate(16,133.0) rotate(-90)" text-anchor="middle">CLEAVAGE PROB.</text>
 </svg></div>
     <p class="cap">Per-residue NetChop 3.1 C-term 3.0 cleavage probability across v3_optimized (144 aa) · hover a bar for residue and score</p>
+    <p>
+      To close the remaining design flags (FLAG_01 to FLAG_03), candidate v4 (139 aa) makes
+      three targeted edits verified on the live IEDB netmhcpan_ba, netmhciipan_ba and
+      processing APIs: Cys8-to-Ser in FPNITNLSPF removes the lone free cysteine while
+      strengthening HLA-B*35:01 binding (5.40 to 4.70 nM, 0.02% rank) and adding HLA-B*07:02
+      (40.26 nM, 0.11%); VNFNFNGLTGTGVLT replaces the redundant second DRB1*15:01 epitope to
+      cover HLA-DRB1*01:01 (5.35 nM in original export, 6.03 nM / 0.56% on live IEDB); and
+      YLQPRTFLL replaces VLYNSASFSTFK to add HLA-A*02:01 (4.30 nM, 0.03%) and HLA-B*08:01
+      (19.89 nM, 0.03%), lifting its IEDB proteasomal-TAP-MHC total score from 0.30 to 1.19
+      and cutting junction neo-epitopes (&lt; 500 nM across residues 68 to 80) from two to one.
+      BioPython ProtParam also scores v4 with the lowest instability index (40.10) and shortest
+      hydrophobic stretch (3 aa) of all five designs, though its pI (10.06) still points to
+      HEK293 expression.
+    </p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Construct</th><th>aa</th><th>MW (kDa)</th><th>pI</th><th>GRAVY</th><th>Instability</th><th>Free Cys</th><th>World HLA</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>v1_standard</td><td>171</td><td>15.0</td><td>9.90</td><td>0.009</td><td>46.23</td><td>—</td><td>—</td></tr>
+          <tr><td>v2_alternating</td><td>172</td><td>15.1</td><td>9.70</td><td>0.072</td><td>41.04</td><td>—</td><td>—</td></tr>
+          <tr><td>v3_optimized</td><td>144</td><td>15.3</td><td>10.22</td><td>−0.199</td><td>41.01</td><td>1</td><td>37.84%</td></tr>
+          <tr><td>v3.1 (single KK)</td><td>142</td><td>15.1</td><td>10.13</td><td>−0.147</td><td>42.64</td><td>1</td><td>37.84%</td></tr>
+          <tr><td>v4 (Cys-free)</td><td class="hi">139</td><td class="hi">14.6</td><td class="hi">10.06</td><td class="hi">−0.151</td><td class="hi">40.10</td><td class="hi">0</td><td class="hi">76.09%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Uniform BioPython ProtParam output (results/solubility_prescreen.json) and official IEDB combined World coverage (results/population_coverage_verified.json)</p>
   </section>
 
   <section>
-    <div class="s-head"><span class="s-num">03</span><h2>Structure and backbone confidence</h2></div>
+    <div class="s-head"><span class="s-num">03</span><h2>Population coverage: v3.1 versus v4</h2></div>
+    <p>
+      Running the official IEDB Population Coverage engine against the verified strong-binder
+      allele maps replaces an earlier unverified 36.4% placeholder and quantifies the effect of
+      FLAG_02 and FLAG_03. Because v3.1 covers only three alleles (A*03:01, B*35:01 and
+      DRB1*15:01), its combined Class I + II World coverage is 37.84% (23.81% Class I, 18.41%
+      Class II). Expanding to seven strong-binder alleles in v4 (adding A*02:01, B*07:02,
+      B*08:01 and DRB1*01:01) doubles combined World coverage to 76.09% (66.42% Class I, 28.79%
+      Class II), reaching 87.21% in Europe and 79.22% in North America, with gains of 17 to 41
+      percentage points across every tested region.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 325" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Official IEDB combined Class I and II population coverage comparing v3.1 and v4 across World and seven geographic regions">
+<circle cx="155" cy="20" r="4.5" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"/>
+<text x="167" y="24" class="ax">V3.1 (3 ALLELES · WORLD 37.84%)</text>
+<circle cx="432" cy="20" r="4.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="1.3"/>
+<text x="444" y="24" class="ax">V4 (7 ALLELES · WORLD 76.09%)</text>
+<line x1="155.0" y1="38" x2="155.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="155.0" y="302" text-anchor="middle" class="ax">0%</text>
+<line x1="265.0" y1="38" x2="265.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="265.0" y="302" text-anchor="middle" class="ax">20%</text>
+<line x1="375.0" y1="38" x2="375.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="375.0" y="302" text-anchor="middle" class="ax">40%</text>
+<line x1="485.0" y1="38" x2="485.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="485.0" y="302" text-anchor="middle" class="ax">60%</text>
+<line x1="595.0" y1="38" x2="595.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="595.0" y="302" text-anchor="middle" class="ax">80%</text>
+<line x1="705.0" y1="38" x2="705.0" y2="285" stroke="rgba(200,196,188,0.07)"/>
+<text x="705.0" y="302" text-anchor="middle" class="ax">100%</text>
+<text x="430.0" y="320" text-anchor="middle" class="ax">OFFICIAL IEDB COMBINED MHC-I + MHC-II POPULATION COVERAGE (%)</text>
+<text x="143" y="60" text-anchor="end" class="lig focus">WORLD</text>
+<line x1="155.0" y1="56" x2="363.1" y2="56" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="363.1" y1="56" x2="573.5" y2="56" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="363.1" cy="56" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>World v3.1: combined 37.84% (Class I 23.81%, Class II 18.41%)</title></circle>
+<circle cx="573.5" cy="56" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>World v4: combined 76.09% (Class I 66.42%, Class II 28.79%, avg hit 1.26)</title></circle>
+<text x="582.5" y="60" class="val" fill="#e8520a">76.1%</text>
+<text x="143" y="90" text-anchor="end" class="lig">EUROPE</text>
+<line x1="155.0" y1="86" x2="410.3" y2="86" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="410.3" y1="86" x2="634.7" y2="86" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="410.3" cy="86" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>Europe v3.1: combined 46.42% (Class I 32.92%, Class II 20.13%)</title></circle>
+<circle cx="634.7" cy="86" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>Europe v4: combined 87.21% (Class I 80.73%, Class II 33.64%, avg hit 1.68)</title></circle>
+<text x="643.7" y="90" class="val" fill="#e8520a">87.2%</text>
+<text x="143" y="120" text-anchor="end" class="lig">NORTH AMERICA</text>
+<line x1="155.0" y1="116" x2="385.5" y2="116" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="385.5" y1="116" x2="590.7" y2="116" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="385.5" cy="116" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>North America v3.1: combined 41.91% (Class I 24.76%, Class II 22.79%)</title></circle>
+<circle cx="590.7" cy="116" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>North America v4: combined 79.22% (Class I 68.21%, Class II 34.63%, avg hit 1.41)</title></circle>
+<text x="599.7" y="120" class="val" fill="#e8520a">79.2%</text>
+<text x="143" y="150" text-anchor="end" class="lig">EAST ASIA</text>
+<line x1="155.0" y1="146" x2="292.1" y2="146" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="292.1" y1="146" x2="450.3" y2="146" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="292.1" cy="146" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>East Asia v3.1: combined 24.92% (Class I 14.51%, Class II 12.18%)</title></circle>
+<circle cx="450.3" cy="146" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>East Asia v4: combined 53.69% (Class I 40.83%, Class II 21.73%, avg hit 0.83)</title></circle>
+<text x="459.3" y="150" class="val" fill="#e8520a">53.7%</text>
+<text x="143" y="180" text-anchor="end" class="lig">SOUTH ASIA</text>
+<line x1="155.0" y1="176" x2="326.2" y2="176" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="326.2" y1="176" x2="420.6" y2="176" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="326.2" cy="176" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>South Asia v3.1: combined 31.12% (Class I 17.56%, Class II 16.45%)</title></circle>
+<circle cx="420.6" cy="176" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>South Asia v4: combined 48.30% (Class I 31.17%, Class II 24.89%, avg hit 0.66)</title></circle>
+<text x="429.6" y="180" class="val" fill="#e8520a">48.3%</text>
+<text x="143" y="210" text-anchor="end" class="lig">SOUTH AMERICA</text>
+<line x1="155.0" y1="206" x2="235.2" y2="206" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="235.2" y1="206" x2="382.0" y2="206" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="235.2" cy="206" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>South America v3.1: combined 14.59% (Class I 9.91%, Class II 5.20%)</title></circle>
+<circle cx="382.0" cy="206" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>South America v4: combined 41.27% (Class I 35.36%, Class II 9.15%, avg hit 0.52)</title></circle>
+<text x="391.0" y="210" class="val" fill="#e8520a">41.3%</text>
+<text x="143" y="240" text-anchor="end" class="lig">WEST AFRICA</text>
+<line x1="155.0" y1="236" x2="319.6" y2="236" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="319.6" y1="236" x2="460.0" y2="236" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="319.6" cy="236" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>West Africa v3.1: combined 29.92% (Class I 25.95%, Class II 5.36%)</title></circle>
+<circle cx="460.0" cy="236" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>West Africa v4: combined 55.46% (Class I 50.68%, Class II 9.70%, avg hit 0.90)</title></circle>
+<text x="469.0" y="240" class="val" fill="#e8520a">55.5%</text>
+<text x="143" y="270" text-anchor="end" class="lig">EAST AFRICA</text>
+<line x1="155.0" y1="266" x2="221.1" y2="266" stroke="#a6633c" stroke-opacity="0.35" stroke-width="1.4"/>
+<line x1="221.1" y1="266" x2="385.9" y2="266" stroke="#e8520a" stroke-opacity="0.65" stroke-width="2.0"/>
+<circle cx="221.1" cy="266" r="4.4" fill="#a6633c" fill-opacity="0.30" stroke="#a6633c" stroke-width="1.2"><title>East Africa v3.1: combined 12.01% (Class I 11.66%, Class II 0.40%)</title></circle>
+<circle cx="385.9" cy="266" r="5.0" fill="#e8520a" fill-opacity="0.34" stroke="#e8520a" stroke-width="1.3"><title>East Africa v4: combined 41.99% (Class I 39.36%, Class II 4.35%, avg hit 0.54)</title></circle>
+<text x="394.9" y="270" class="val" fill="#e8520a">42.0%</text>
+</svg></div>
+    <p class="cap">Official IEDB Population Coverage tool (results/population_coverage_verified.json) · hover any point for Class I, Class II and average hit values</p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">04</span><h2>Structure and backbone confidence</h2></div>
     <p>
       ColabFold v1.6.1 (alphafold2_ptm, MMseqs2 MSA depth of 3 sequences, 3 recycles) returned
       mean pLDDT 36.4 and pTM 0.261 on rank 1 of v3_optimized (max PAE 30.83 Å). That result
-      is expected for an engineered multi-epitope chimera with no natural evolutionary
-      homologs, so the AlphaFold2 fold is treated as inconclusive rather than a structural
-      failure. Running RFdiffusion partial diffusion (16 designs) shifted the question from
-      homology folding to local backbone viability: all six evaluated epitopes scored above
-      the 0.70 viability line, with an overall mean confidence of 0.938 (minimum 0.84;
+      is expected for a synthetic multi-epitope chimera lacking evolutionary homologs, so the
+      AlphaFold2 fold is treated as inconclusive. RFdiffusion partial diffusion (16 designs on
+      v3_optimized) evaluates local backbone viability directly: all six epitopes score above
+      the 0.70 viability line, with an overall ensemble mean of 0.938 (minimum 0.84;
       VLYNSASFSTFK highest at mean 0.949, median 0.948).
     </p>
     <figure class="fig">
@@ -587,7 +767,7 @@
 <circle cx="713.3" cy="59.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.957</title></circle>
 <circle cx="713.3" cy="64.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.940</title></circle>
 <circle cx="713.3" cy="63.5" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.942</title></circle>
-<circle cx="713.3" cy="58.3" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.959</title></circle>
+<circle cx="713.3" cy="58.2" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.959</title></circle>
 <circle cx="713.3" cy="55.2" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.969</title></circle>
 <circle cx="713.3" cy="66.2" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.932</title></circle>
 <circle cx="713.3" cy="54.0" r="2.8" fill="#e8520a" fill-opacity="0.32" stroke="#e8520a" stroke-width="0.9"><title>VLYNSASFSTFK: 0.973</title></circle>
@@ -606,13 +786,12 @@
   </section>
 
   <section>
-    <div class="s-head"><span class="s-num">04</span><h2>Docking and immune kinetics</h2></div>
+    <div class="s-head"><span class="s-num">05</span><h2>Docking and immune kinetics</h2></div>
     <p>
       Rigid-body docking in HDOCKlite v1.1 (4,392 models per target, using the AlphaFold2
-      rank-1 structure of v3_optimized as input) placed every target past its prespecified
-      score threshold (approximated as ΔG ≈ HDOCK score / 30): TLR4/MD-2 (3FXI) at
-      −9.59 kcal/mol, HLA-A*02:01 (1HHH) at −9.46, HLA-DR1 (1DLH) at −10.91 and IgG2a Fab
-      (1IGT) at −11.05.
+      rank-1 structure of v3_optimized) placed every receptor past its prespecified threshold
+      (ΔG ≈ HDOCK score / 30): TLR4/MD-2 (3FXI) at −9.59 kcal/mol, HLA-A*02:01 (1HHH) at −9.46,
+      HLA-DR1 (1DLH) at −10.91 and IgG2a Fab (1IGT) at −11.05.
     </p>
     <div class="scroller"><svg viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="HDOCKlite predicted binding free energy across four immune receptor targets">
 <circle cx="185" cy="20" r="4.5" fill="#e8520a" fill-opacity="0.30" stroke="#e8520a" stroke-width="1.2"/>
@@ -663,12 +842,12 @@
 </svg></div>
     <p class="cap">HDOCKlite v1.1 predicted binding energies (kcal/mol) · hover points for top-1 score and mean top-5 ΔG</p>
     <p>
-      Because C-ImmSim web servers were unreachable, immune kinetics were modeled locally
-      with an ODE implementation of the Celada-Seiden framework (SciPy RK45, 360 days, three
-      100 AU doses on days 1, 28 and 56, RS09 modeled as a 4× IL-12 boost). The run predicts
-      a Th1-skewed profile with peak IgM of 1,536.2 AU (day 40), peak IgG2 of 3,351.6 AU
-      (day 69), peak IgG1 of 1,218.5 AU (IgG2/IgG1 ratio 2.75), IFN-γ 278.6 AU, CD4+ TH
-      115.6 AU and CD8+ TC 66.6 AU.
+      Because C-ImmSim web servers were unreachable, immune kinetics were modeled locally with
+      an ODE implementation of the Celada-Seiden framework (SciPy RK45, 360 days, three 100 AU
+      doses on days 1, 28 and 56, RS09 modeled as a 4× IL-12 boost). The model predicts a
+      Th1-skewed response with peak IgM 1,536.2 AU (day 40), peak IgG2 3,351.6 AU (day 69),
+      peak IgG1 1,218.5 AU (IgG2/IgG1 ratio 2.75), IFN-γ 278.6 AU, CD4+ TH 115.6 AU and
+      CD8+ TC 66.6 AU.
     </p>
     <div class="scroller"><svg viewBox="0 0 760 265" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="360-day ODE Celada-Seiden immune kinetics simulation for three doses on days 1, 28 and 56">
 <line x1="60" y1="20" x2="78" y2="20" stroke="#e8520a" stroke-width="2"/>
@@ -727,23 +906,23 @@
   </section>
 
   <section>
-    <div class="s-head"><span class="s-num">05</span><h2>Scope and open items</h2></div>
+    <div class="s-head"><span class="s-num">06</span><h2>Scope and remaining in silico items</h2></div>
     <div class="note">
-      All results on this page are predicted in silico. No construct has been synthesized,
-      no assay has been run, and docking or ODE outputs do not measure real affinity or
-      protective immunity.
+      This is a purely in silico study. Every binding affinity, cleavage probability,
+      population coverage estimate, docking score and kinetic curve is predicted. No peptide
+      has been synthesized and no experimental assay was performed.
     </div>
     <ul class="flags">
-      <li>Retracted decoy benchmark: an earlier selectivity test (KS p = 6.87e-24) was withdrawn on 2026-10-27 because the decoys used synthetic uniform numbers rather than real IEDB predictions. Composition-matched decoy FASTAs are staged for real IEDB submission.</li>
-      <li>Proposed v4 substitutions (not yet scored on IEDB): FPNITNLCPF to FPNITNLSPF to remove the free Cys8 (FLAG_01); replacing the redundant second DRB1*15:01 epitope INITRFQTLLALHRS with VNFNFNGLTGTGVLT (HLA-DRB1*01:01, 5.35 nM, 0.62% rank, zero Cys; FLAG_02); and replacing VLYNSASFSTFK with YLQPRTFLL (HLA-A*02:01 4.30 nM / 0.03% and HLA-B*08:01 19.89 nM / 0.03%, zero Cys; FLAG_03).</li>
-      <li>External reruns pending: NetChop 3.1, AlphaFold2, RFdiffusion and HDOCKlite were run on v3_optimized (144 aa), not on v3.1 (142 aa) or a v4 candidate. Toxicity prediction and IEDB Population Coverage have not been run.</li>
-      <li>Resolved in repo audit (2026-12-26): added the missing 6th epitope (VLYNSASFSTFK, mean 0.949) to src/rfdiffusion_analysis.py and regenerated ensemble_scores.csv and rfdiffusion_structural_report.json (6/6 viable); corrected the VLYNSASFSTFK allele label from HLA-B*40:01 to HLA-A*03:01 in src/antigenicity.py and results/antigenicity_report.json; updated create_visualizations.py from 44,359 to the verified 44,332 count; and reconciled the raw IEDB CSV count (3,380 × 11 + 894 × 8 = 44,332 rows; 4,274 class-specific candidates minus 225 shared 12-mers = 4,049 unique peptides).</li>
+      <li>Retraction and replacement: an earlier decoy benchmark (KS p = 6.87e-24) was withdrawn on 2026-10-27 because it used synthetic uniform values. On 2026-12-26 it was replaced with 9,800 live IEDB predictions over all 1,000 composition-matched decoys (KS D = 0.924, p = 1.65e-08 on matched alleles).</li>
+      <li>NetMHCIIpan version drift: re-scoring QTLLALHRSYLTPGD on the live IEDB API returned 20.27 nM / 0.50% versus 9.87 nM / 0.15% in the original export, and VNFNFNGLTGTGVLT returned 6.03 nM / 0.56% versus 5.35 nM / 0.62%. Both remain strong binders under the 50 nM / 1.0% gate.</li>
+      <li>VaxiJen / AllerTop / ToxinPred on v4: v3.1 passed AllerTop v2.1 (non-allergen, closest match BCL9L_HUMAN) with 4/6 individual epitopes antigenic on VaxiJen v2.0 (full construct 0.2592). The v4 construct still needs VaxiJen, AllerTop and ToxinPred web runs, and a DTU NetChop 3.1 per-residue check alongside the completed IEDB processing run.</li>
+      <li>GPU-dependent 3D reruns: AlphaFold2, RFdiffusion and HDOCKlite were run on v3_optimized (144 aa). Running ColabFold, RFdiffusion and HDOCKlite directly on v3.1 (142 aa) and v4 (139 aa) awaits GPU access.</li>
     </ul>
   </section>
 
   <footer>
     Code and raw output: <a href="https://github.com/fabzy4L/multi-epitope-vaccine-design" target="_blank" rel="noopener">github.com/fabzy4L/multi-epitope-vaccine-design</a><br />
-    Data read from results/labops_manifest.json, solubility_prescreen.json, netchop/, RFDiffusion/, docking/ and immune_simulation/<br />
+    Data read from results/labops_manifest.json, solubility_prescreen.json, decoy_benchmark_verified.json, population_coverage_verified.json, v4_iedb_verification.json, netchop/, rfdiffusion/, docking/ and immune_simulation/<br />
     All results predicted in silico. No binding, synthesis or immunogenicity was measured. Not medical advice.<br />
     Fabian Alvarez-Primo, PhD
   </footer>
