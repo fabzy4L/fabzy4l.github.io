@@ -1,115 +1,138 @@
-# BLK PHX LABS — Landing Page
+# fabzy4l.github.io
 
-Personal link-in-bio landing page for **Fabian Alvarez-Primo**.  
-Static HTML/CSS/JS. No frameworks, no build step, no dependencies.
+Personal site for **Fabian Alvarez-Primo, PhD**: a link-in-bio root page, a `/work/` portfolio hub,
+and a project page for each piece of work. Hand-written HTML/CSS/JS, no build step, no dependencies.
+Served by GitHub Pages at https://fabzy4l.github.io.
+
+Updated: 2026-12-26
 
 ---
 
-## Project Structure
+## Layout
 
 ```
 /
-├── index.html        ← the entire site (single file)
-├── CLAUDE.md         ← this file
-└── .gitignore
+├── index.html              ← link-in-bio landing page (link cards)
+├── work/index.html         ← portfolio hub: 5 sections, one card per project
+├── cv.html                 ← academic CV page
+├── briefing.html           ← redirect to blkphxlabs.com/briefing/
+├── labops-ai-thesis.html   ← redirect to blkphxlabs.com
+├── assets/                 ← favicon, apple-touch-icon, og image, Silkscreen woff2
+├── Alvarez-Primo_Academic_CV.pdf / .docx
+└── <project>/index.html    ← one folder per project page, with its own images
 ```
+
+Project folders, grouped as the `/work/` sections group them:
+
+| Folder | What it is |
+|---|---|
+| `reentry/` | Belly-first reentry heating, 3-DOF trajectory, TPS and 304L metallurgy explorer |
+| `biomaterials/` | Hydrogel mechanics, bioink flow, SEM micrographs, O₂ transport, six physics models |
+| `bioprint/` | DICOM-to-scaffold pipeline, TPMS surfaces, AM and mechanical testing record |
+| `fea-thermo/` | 2D heat conduction, regular-solution phase diagrams, Rosenthal melt pool |
+| `bioprinter/` | Syringe-pump kinematics and Marlin G-code generator (hardware on hold) |
+| `nand-cpu/` | NAND gate synthesis, 16-bit Hack ALU, Verilog for a Tang Nano 9K |
+| `ipsc/` | PBMC-to-iPSC workflow reference, bench calculators, ISSCR 2023 checklist |
+| `lab-supply/` | Lab supply-chain demo on synthetic numbers (`model.js`, `test_model.mjs`) |
+| `luminex/` | Luminex 4PL dashboard — **built elsewhere**, Vite output copied in |
+| `qpcr/` | qPCR atlas — **built elsewhere**, Vite output copied in |
+| `nicotine/` | Per-subject qPCR reanalysis, four brain genes |
+| `psilocin/` | Psilocin / 5-HT2A docking |
+| `sert/` | SERT S438T escitalopram docking |
+| `mv-h/` | Measles H retargeting to HER2, interface decomposition |
+| `vaccine/` | SARS-CoV-2 S1 multi-epitope design pipeline |
+
+`snp-annotator/` and the PGx demo are linked from `/work/` but live in other repos
+(`fabzy4L/snp-annotator` serves at `fabzy4l.github.io/snp-annotator/`; PGx is on blkphxlabs.com).
+
+`luminex/` and `qpcr/` hold compiled bundles. Don't hand-edit files under their `assets/`;
+rebuild in the source repo and copy the output across.
 
 ---
 
-## Deploy to GitHub Pages
+## Conventions for a project page
 
-### First-time setup
+Each page is one self-contained `index.html`: inline `<style>`, inline `<script>`, images as
+siblings in the same folder. Copy the nearest existing page rather than starting from scratch.
 
-1. Create a new repo on GitHub named exactly: `fabzy4l.github.io`
-   - Go to https://github.com/new
-   - Set visibility to **Public**
-   - Do NOT initialize with README, .gitignore, or license
+**Palette and type** — every page declares the same CSS variables in `:root`:
 
-2. From this project folder in your terminal:
-
-```bash
-git init
-git remote add origin https://github.com/fabzy4l/fabzy4l.github.io.git
-git add index.html
-git commit -m "launch"
-git branch -M main
-git push -u origin main
+```
+--bg: #0a0a09   --ink: #f0ede8   --accent: #e8520a
+--text / --text-soft / --text-muted / --hair / --accent-line / --accent-wash
+--pixel: 'Silkscreen' (headings, labels)   --serif: Georgia (body)
 ```
 
-3. GitHub Pages activates automatically for `username.github.io` repos.  
-   Your site will be live at: **https://fabzy4l.github.io**  
-   (allow ~60 seconds for first deploy)
+Keep the variable system when editing styles. `#e8520a` is the only accent.
+
+**Head** — every page carries the shared favicon, not a page-specific one:
+
+```html
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+```
+
+**Navigation** — a `← Work` link back to `../work/` at top and bottom, plus prev/next links to
+neighbouring pages in the same section where they exist.
+
+**Figures** — `<figure>` with `loading="lazy"`, a specific `alt` (instrument, voltage,
+magnification, what is visible), and a `<figcaption>` giving the conditions and what the reader is
+looking at. Say when an image is a generated illustration rather than experimental data.
+
+**Scope line** — every page ends with a plain statement of what was and wasn't measured
+("All results predicted. No binding or viral entry was measured here."), plus the source repo and
+the result files the numbers were read from. Private repos are marked private.
+
+**Adding a card to `/work/`** — a card is an `<a class="card wide">` holding optional `<figure>`
+images, a `<p class="card-body">` and a `<p class="card-skills">` of dot-separated methods. Put it
+in the section it belongs to and keep its numbers in step with the page it links to; the card text
+is the most common place for a stale figure to survive a page rewrite.
 
 ---
 
-## Push updates
+## Claims
 
-After editing `index.html`:
+This site carries Fabian's name and real published work. Everything in
+`~/.claude/CLAUDE.md` on writing applies here, and two rules matter most:
+
+- Give the number and the conditions; don't grade the work. Computational results are predicted,
+  in silico or candidate. Nothing is "validated" or "demonstrated" without an experiment.
+- Never add a credential, standard or certification he hasn't confirmed. An ISO 9001 line that had
+  been carried over from an old resume was removed from `bioprint/` on 2026-12-26; what he has is
+  standards coursework (ASTM, SAE, API, ISO) from metallurgy training and an ASTM D638-based
+  tensile method he wrote for hydrogels.
+
+Publications are described by his actual role (first author, second author, co-author) and the
+institution the work came from.
+
+---
+
+## Deploy
+
+Pages builds from `main` automatically; a push is live in roughly a minute.
 
 ```bash
-git add index.html
+git add -A
 git commit -m "update"
 git push
 ```
 
-Site rebuilds in ~30 seconds automatically.
+Check the live URL after pushing, not just the local file. A page rewrite can silently drop a head
+tag that an earlier commit added across the whole site.
 
 ---
 
-## Adding a link card
+## What not to commit
 
-Each link is an `<a>` tag with class `link-card`. To add **El Rant** (or any new link), copy this block and paste it before the closing `</div>` of the `.links` div:
-
-```html
-<a href="YOUR_URL_HERE" target="_blank" rel="noopener" class="link-card">
-  <div class="link-left">
-    <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path stroke-linecap="round" stroke-linejoin="round"
-        d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
-    </svg>
-    <div class="link-meta">
-      <span class="link-name">El Rant</span>
-      <span class="link-sub">Science comedy podcast · 2020</span>
-    </div>
-  </div>
-  <svg class="link-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-    <path d="M3 8h10M9 4l4 4-4 4"/>
-  </svg>
-</a>
-```
-
-Replace `YOUR_URL_HERE` with the Spotify/Apple/YouTube link when ready.
-
----
-
-## Updating your resume link
-
-Find this line in `index.html`:
-
-```html
-<a href="#" class="link-card" id="resume-link">
-```
-
-Replace the `#` with your PDF URL. Options:
-- Upload the PDF to this same repo and link it as `./resume.pdf`
-- Use a Google Drive share link (set to "anyone with link can view")
-- Use a LinkedIn profile PDF export URL
-
----
-
-## What NOT to commit
-
-See `.gitignore`. Never commit:
-- `.env` files or anything with API keys
-- Claude config/session files
-- OS junk (`.DS_Store`, `Thumbs.db`)
+See `.gitignore`. Never commit `.env` files or anything with API keys, Claude config or session
+files, or OS junk. Don't modify `.gitignore`.
 
 ---
 
 ## Notes for Claude Code
 
-- This is a **single static HTML file**. Do not introduce a build system, npm, or frameworks unless explicitly asked.
-- Do not modify `.gitignore`.
-- Preserve the CSS variable system (`--ember`, `--bg`, etc.) when editing styles.
-- Commit messages should be lowercase and minimal (e.g. `update`, `add el rant link`, `fix email`).
-- Do not add AI tool attribution, co-authorship comments, or generator signatures anywhere in the code.
+- Static HTML only. No build system, npm or frameworks unless asked.
+- Commit messages lowercase and minimal (`update`, `add vaccine page`, `fix email`).
+- No AI tool attribution, co-authorship trailers or generator signatures anywhere in the code or
+  in commit messages.
+- Ask before deleting, moving or renaming pages, images or the repos they point at.
