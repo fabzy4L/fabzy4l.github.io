@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PBMC to iPSC workflow · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Interactive public-literature reference and bench calculator for integration-free PBMC to iPSC reprogramming: process gates, Y-27632 molarity, seeding scaling, method trade-offs, and ISSCR 2023 QC checks." />
+  <meta property="og:title" content="PBMC to iPSC reprogramming workflow" />
+  <meta property="og:description" content="Stage-by-stage workflow, bench calculators, method comparison, and ISSCR 2023 characterization checklist built from peer-reviewed protocols." />
+  <meta property="og:image" content="https://fabzy4l.github.io/assets/og-labops.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.18);
+      --accent-wash: rgba(232,82,10,0.05);
+      --ok: #6fdc8c;
+      --ok-line: rgba(111,220,140,0.3);
+      --warn: #f1c21b;
+      --hair: rgba(200,196,188,0.11);
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; line-height: 1.65; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 48px 48px; }
+    .container { max-width: 920px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 56px; }
+    .back { display: inline-flex; align-items: center; gap: .75rem; font-family: var(--pixel); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); text-decoration: none; margin-bottom: 1.5rem; }
+    .back img { width: 28px; height: 28px; image-rendering: pixelated; }
+    h1 { font-size: clamp(30px, 7vw, 46px); font-weight: 400; line-height: 1.12; color: var(--ink); letter-spacing: -.02em; }
+    .lede { font-size: 17px; line-height: 1.78; color: var(--text-soft); margin-top: 1.2rem; max-width: 720px; }
+    .scope-note { margin-top: 1rem; padding: 12px 16px; border-left: 2px solid var(--accent); background: var(--accent-wash); font-size: 13.5px; color: var(--text-soft); line-height: 1.65; }
+    .divider { height: 2px; margin: 2.5rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.25) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.25rem; }
+    .s-head { display: flex; align-items: baseline; gap: .9rem; margin-bottom: .55rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: .1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.75; color: var(--text-muted); margin-bottom: 1.25rem; max-width: 720px; }
+    .label { font-family: var(--pixel); font-size: 9.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--text-muted); }
+
+    /* Stage timeline */
+    .timeline-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; background: rgba(18,18,16,0.7); padding: 14px 10px 8px; }
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+    .stage-btn { background: var(--accent-wash); border: 1px solid var(--accent-line); border-radius: 6px; padding: 7px 11px; color: var(--text-soft); font-family: var(--pixel); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+    .stage-btn:hover { border-color: rgba(232,82,10,0.55); color: var(--ink); }
+    .stage-btn.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .stage-panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--surface); padding: 20px; }
+    .stage-panel-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--hair); padding-bottom: 10px; margin-bottom: 14px; }
+    .stage-panel-head h3 { font-size: 20px; font-weight: 400; color: var(--ink); }
+    .stage-day { font-family: var(--pixel); font-size: 10px; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+    .stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 20px; }
+    .stage-block h4 { font-family: var(--pixel); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; font-weight: 400; }
+    .stage-block p, .stage-block li { font-size: 14px; color: var(--text-soft); line-height: 1.6; }
+    .stage-block ul { padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .meta-tag { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--hair); color: var(--text-soft); background: rgba(255,255,255,0.02); }
+
+    /* Calculators */
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    fieldset { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 16px 18px 18px; min-width: 0; }
+    legend { font-family: var(--pixel); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); padding: 0 6px; }
+    .field-row { display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .field-row label { font-size: 13.5px; color: var(--text-soft); }
+    .field-row input, .field-row select { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--hair); border-radius: 6px; padding: 6px 9px; font-family: var(--mono); font-size: 13px; }
+    .field-row input:focus, .field-row select:focus { border-color: var(--accent); outline: none; }
+    .results-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .metric { background: rgba(10,10,9,0.7); border: 1px solid var(--hair); border-radius: 7px; padding: 10px 12px; }
+    .metric b { display: block; font-family: var(--mono); font-weight: 400; font-size: 19px; color: var(--ink); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .metric small { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .calc-note { margin-top: 10px; font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    /* Tables */
+    .tablewrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { font-family: var(--pixel); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--hair); color: var(--text-soft); vertical-align: top; line-height: 1.55; }
+    tr:last-child td { border-bottom: none; }
+    td:first-child { color: var(--ink); white-space: nowrap; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+    .pair-card { border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); padding: 16px 18px; }
+    .pair-card h3 { font-family: var(--pixel); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; font-weight: 400; }
+    .pair-card p { font-size: 13.5px; color: var(--text-soft); line-height: 1.65; }
+
+    /* Checklist */
+    .qc-head-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .qc-score { font-family: var(--pixel); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ok); }
+    .qc-progress { width: 100%; height: 6px; background: rgba(200,196,188,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 14px; }
+    .qc-progress > span { display: block; height: 100%; width: 0%; background: var(--ok); transition: width .2s ease; }
+    .qc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+    .qc-item { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color .15s; }
+    .qc-item:hover { border-color: rgba(232,82,10,0.4); }
+    .qc-item.done { border-color: var(--ok-line); background: rgba(111,220,140,0.04); }
+    .qc-item input { margin-top: 4px; accent-color: var(--ok); flex-shrink: 0; }
+    .qc-item span.title { display: block; font-size: 14px; color: var(--ink); }
+    .qc-item span.desc { display: block; font-size: 12.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
+    .qc-reset { background: transparent; border: 1px solid var(--hair); color: var(--text-muted); font-family: var(--pixel); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+    .qc-reset:hover { border-color: var(--accent); color: var(--ink); }
+
+    /* Refs */
+    .refs { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .refs li { border-top: 1px solid var(--hair); padding-top: 10px; font-size: 13.5px; color: var(--text-soft); line-height: 1.6; }
+    .refs li:last-child { border-bottom: 1px solid var(--hair); padding-bottom: 10px; }
+    .refs a { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 12px; }
+    .refs a:hover { text-decoration: underline; }
+
+    footer { border-top: 1px solid var(--hair); padding: 24px 0 48px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    footer p { font-size: 13px; font-style: italic; color: var(--text-muted); }
+    footer a { font-family: var(--pixel); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="28" height="28" />Fabian Alvarez-Primo</a>
+    <h1>PBMC to iPSC reprogramming workflow</h1>
+    <p class="lede">Integration-free reprogramming from human peripheral blood mononuclear cells turns a routine blood draw into clonal pluripotent lines, yet most failed runs lose traceability between donor handling, nucleofection, matrix transition, and clearance checks. This reference maps the workflow as process stages with measurable quality gates and bench calculators.</p>
+    <p class="scope-note">Public-literature reference only. Every parameter, formula, and comparison on this page is derived from peer-reviewed literature and first-principles arithmetic. It contains no unpublished institutional SOPs, proprietary company data, or third-party figures.</p>
+  </header>
+
+  <div class="divider"></div>
+
+  <section aria-labelledby="h-timeline">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-timeline">Process timeline and quality gates</h2></div>
+    <p class="s-intro">Select a stage to inspect its approximate day window, critical process parameters, typical failure modes, release gate, and the batch-record fields required to keep a reprogramming run auditable.</p>
+    <div class="timeline-wrap">
+      <svg id="timeline-svg" viewBox="0 0 880 116" width="100%" style="min-width:680px;display:block" role="img" aria-label="Seven-stage PBMC to iPSC reprogramming workflow diagram"></svg>
+    </div>
+    <div class="stage-pills" id="stage-pills" role="tablist" aria-label="Workflow stages"></div>
+    <div class="stage-panel" id="stage-panel" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="h-calcs">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-calcs">Bench calculators</h2></div>
+    <p class="s-intro">Two calculations run repeatedly across seeding, passaging, and thawing steps. Values update live in the browser; no data leaves the page.</p>
+    <div class="calc-grid">
+      <fieldset>
+        <legend>ROCK inhibitor (Y-27632)</legend>
+        <div class="field-row">
+          <label for="y-form">Salt form (MW)</label>
+          <select id="y-form">
+            <option value="320.26">2HCl salt · 320.26 g/mol</option>
+            <option value="247.34">Free base · 247.34 g/mol</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="y-stock">Stock concentration (mM)</label>
+          <input id="y-stock" type="number" min="0.1" step="0.5" value="10" />
+        </div>
+        <div class="field-row">
+          <label for="y-target">Target concentration (µM)</label>
+          <input id="y-target" type="number" min="0.1" step="1" value="10" />
+        </div>
+        <div class="field-row">
+          <label for="y-vol">Media volume (mL)</label>
+          <input id="y-vol" type="number" min="0.1" step="0.5" value="10" />
+        </div>
+        <div class="results-box">
+          <div class="metric"><span class="label">Stock to add</span><b id="y-add-ul">10.0 µL</b><small>into target media</small></div>
+          <div class="metric"><span class="label">Mass / 1 mL stock</span><b id="y-mg-1ml">3.20 mg</b><small>at chosen stock mM</small></div>
+          <div class="metric"><span class="label">Dilution factor</span><b id="y-df">1000×</b><small>stock / final</small></div>
+        </div>
+        <p class="calc-note">Standard working concentration for dissociation survival in human pluripotent stem cells is 10 µM (Watanabe et al., 2007). Formula: V<sub>stock</sub> = (C<sub>target</sub> × V<sub>media</sub>) / C<sub>stock</sub>.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Plate format seeding scaler</legend>
+        <div class="field-row">
+          <label for="s-ref">Reference format</label>
+          <select id="s-ref">
+            <option value="9.5" selected>6-well (9.5 cm²/well)</option>
+            <option value="3.8">12-well (3.8 cm²/well)</option>
+            <option value="1.9">24-well (1.9 cm²/well)</option>
+            <option value="0.95">48-well (0.95 cm²/well)</option>
+            <option value="0.32">96-well (0.32 cm²/well)</option>
+            <option value="55">10 cm dish (55 cm²)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="s-cells">Cells per reference well</label>
+          <input id="s-cells" type="number" min="1000" step="10000" value="200000" />
+        </div>
+        <div class="field-row">
+          <label for="s-count">Number of wells</label>
+          <input id="s-count" type="number" min="1" step="1" value="6" />
+        </div>
+        <div class="results-box">
+          <div class="metric"><span class="label">Density</span><b id="s-density">21,053</b><small>cells / cm²</small></div>
+          <div class="metric"><span class="label">Total cells</span><b id="s-total">1.20M</b><small>across selected wells</small></div>
+        </div>
+        <div class="tablewrap" style="margin-top:12px;">
+          <table id="scale-table">
+            <thead><tr><th>Format</th><th class="num">Area (cm²)</th><th class="num">Scaled cells/well</th><th class="num">Media (mL)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-compare">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-compare">Non-integrating methods and culture systems</h2></div>
+    <p class="s-intro">Comparison of the three main footprint-free reprogramming platforms evaluated by Schlaeger et al. (2015) alongside Okita et al. (2013) for episomal blood reprogramming and Fusaki et al. (2009) for Sendai virus.</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Delivery</th>
+            <th>Workload and kinetics</th>
+            <th>Clearance check</th>
+            <th>Key trade-off</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Episomal plasmids</td>
+            <td>Electroporation / nucleofection of oriP/EBNA1 vectors (e.g., pCXLE-hOCT3/4-shp53-F, hSK, hUL + pCXWB-EBNA1)</td>
+            <td>Single transfection event; slower emergence; lower baseline reprogramming efficiency in direct comparisons.</td>
+            <td>PCR for plasmid backbone retention across passages as episomes dilute during division.</td>
+            <td>Low reagent cost and no viral handling; EBNA1 co-expression improves retention in blood cells (Okita et al., 2013).</td>
+          </tr>
+          <tr>
+            <td>Sendai virus (SeV)</td>
+            <td>Non-integrating negative-sense RNA viral vectors (cytoplasmic replication)</td>
+            <td>Single transduction; lower hands-on schedule burden; consistently reliable colony yield across labs.</td>
+            <td>RT-PCR for residual viral RNA; clearance depends on passaging and temperature-sensitive variants where used.</td>
+            <td>Higher per-run kit cost; avoids genomic DNA integration risk (Fusaki et al., 2009; Schlaeger et al., 2015).</td>
+          </tr>
+          <tr>
+            <td>Modified mRNA</td>
+            <td>Repeated lipid-based transfections of synthetic reprogramming mRNA (often with miRNA)</td>
+            <td>Highest daily operator burden; mean efficiency reported near 0.19% in successfully reprogrammed fibroblast lines (Schlaeger et al., 2015).</td>
+            <td>No persistent DNA vector or replicating virus; verify transient transcript absence by design.</td>
+            <td>High sensitivity to cell state and daily technique; typically harder to apply to suspension blood cells without adaptation.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="calc-note">Note on scope: Schlaeger et al. (2015) benchmarked these platforms primarily in human somatic lines (fibroblasts and endothelial cells). Efficiency percentages are not extrapolated here to PBMCs without a matched blood-cell citation.</p>
+
+    <div class="pair-grid">
+      <div class="pair-card">
+        <h3>Essential 8 + vitronectin</h3>
+        <p>Chemically defined, xeno-free formulation introduced by Chen et al. (2011) that strips undefined serum albumin and complex animal matrices down to eight core components paired with recombinant human vitronectin. Lower lot-to-lot variability simplifies documentation for translational workflows.</p>
+      </div>
+      <div class="pair-card">
+        <h3>mTeSR1 + Matrigel</h3>
+        <p>Widely used feeder-free pairing containing more complex media supplements and an Engelbreth-Holm-Swarm (EHS) mouse sarcoma basement-membrane matrix. Offers strong attachment support during early stress windows, at the cost of animal-derived components and higher lot variability.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-qc">
+    <div class="s-head"><span class="s-num">04</span><h2 id="h-qc">Characterization and release checklist</h2></div>
+    <p class="s-intro">Baseline quality gates informed by the ISSCR 2023 Standards for Human Stem Cell Use in Basic Research (Ludwig et al., 2023). Check items to track batch readiness locally in your browser.</p>
+    <div class="qc-head-bar">
+      <span class="qc-score" id="qc-score">0 / 7 complete</span>
+      <button type="button" class="qc-reset" id="qc-reset">Reset checklist</button>
+    </div>
+    <div class="qc-progress" aria-hidden="true"><span id="qc-bar"></span></div>
+    <div class="qc-list" id="qc-list"></div>
+  </section>
+
+  <section aria-labelledby="h-refs">
+    <div class="s-head"><span class="s-num">05</span><h2 id="h-refs">Verified references</h2></div>
+    <ul class="refs">
+      <li>Okita, K., Yamakawa, T., Matsumura, Y., Sato, Y., Amano, N., Watanabe, A., Goshima, N., &amp; Yamanaka, S. (2013). An efficient nonviral method to generate integration-free human-induced pluripotent stem cells from cord blood and peripheral blood cells. <em>Stem Cells</em>, 31(3), 458–466. <a href="https://doi.org/10.1002/stem.1293" target="_blank" rel="noopener">doi:10.1002/stem.1293</a></li>
+      <li>Schlaeger, T. M., Daheron, L., Brickler, T. R., Entwisle, S., Chan, K., Cianci, A., DeVine, A., Ettenger, A., Fitzgerald, K., Godfrey, M., Gupta, D., McPherson, J., Malwadkar, P., Gupta, M., Bell, B., Doi, A., Jung, N., Li, X., Lynes, M. S., … Daley, G. Q. (2015). A comparison of non-integrating reprogramming methods. <em>Nature Biotechnology</em>, 33(1), 58–63. <a href="https://doi.org/10.1038/nbt.3070" target="_blank" rel="noopener">doi:10.1038/nbt.3070</a></li>
+      <li>Chen, G., Gulbranson, D. R., Hou, Z., Bolin, J. M., Ruotti, V., Probasco, M. D., Smuga-Otto, K., Howden, S. E., Diol, N. R., Propson, N. E., Wagner, R., Lee, G. O., Antosiewicz-Bourget, J., Teng, J. M. C., &amp; Thomson, J. A. (2011). Chemically defined conditions for human iPSC derivation and culture. <em>Nature Methods</em>, 8(5), 424–429. <a href="https://doi.org/10.1038/nmeth.1593" target="_blank" rel="noopener">doi:10.1038/nmeth.1593</a></li>
+      <li>Watanabe, K., Ueno, M., Kamiya, D., Nishiyama, A., Matsumura, M., Wataya, T., Takahashi, J. B., Nishikawa, S., Nishikawa, S., Muguruma, K., &amp; Sasai, Y. (2007). A ROCK inhibitor permits survival of dissociated human embryonic stem cells. <em>Nature Biotechnology</em>, 25(6), 681–686. <a href="https://doi.org/10.1038/nbt1310" target="_blank" rel="noopener">doi:10.1038/nbt1310</a></li>
+      <li>Fusaki, N., Ban, H., Nishiyama, A., Saeki, K., &amp; Hasegawa, M. (2009). Efficient induction of transgene-free human pluripotent stem cells using a vector based on Sendai virus, an RNA virus that does not integrate into the host genome. <em>Proceedings of the Japan Academy, Series B</em>, 85(8), 348–362. <a href="https://doi.org/10.2183/pjab.85.348" target="_blank" rel="noopener">doi:10.2183/pjab.85.348</a></li>
+      <li>Ludwig, T. E., Andrews, P. W., Barbaric, I., Benvenisty, N., Bhattacharyya, A., Crook, J. M., Daheron, L. M., Draper, J. S., Healy, L. E., Huisman, M. A., Ito, K., Loring, J. F., &amp; ISSCR Standards Task Force. (2023). ISSCR standards for the use of human stem cells in basic research. <em>Stem Cell Reports</em>, 18(9), 1744–1752. <a href="https://doi.org/10.1016/j.stemcr.2023.08.003" target="_blank" rel="noopener">doi:10.1016/j.stemcr.2023.08.003</a></li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Public-literature reference and interactive bench tool. No unpublished institutional or proprietary data.</p>
+    <a href="../work/">← Back to work</a>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  const STAGES = [
+    {
+      id: 'collect', short: '1. Collection', title: 'Whole blood collection', day: 'Day −7 to −6',
+      inputs: ['Anticoagulated peripheral blood (e.g., EDTA/heparin/citrate tube)', 'Donor consent and de-identified sample ID'],
+      cpps: ['Time from draw to processing', 'Storage temperature during transit (avoid freezing whole blood)', 'Anticoagulant compatibility with downstream isolation'],
+      risks: ['Hemolysis or clotting from delayed processing', 'Unlogged donor-to-tube chain of custody'],
+      gate: 'Sample integrity verified; unique donor/batch ID assigned before processing.',
+      fields: ['donor_id', 'anticoagulant', 'draw_ts', 'process_start_ts', 'blood_vol_ml']
+    },
+    {
+      id: 'isolate', short: '2. Isolation', title: 'PBMC isolation (density gradient)', day: 'Day −6',
+      inputs: ['Diluted whole blood', 'Density-gradient medium (e.g., Ficoll-Paque / Lymphoprep)', 'PBS wash buffer'],
+      cpps: ['Centrifugation speed and brake-off deceleration', 'Clean interface aspiration without red-cell carryover', 'Post-wash viability count'],
+      risks: ['Low mononuclear recovery if brake is left on', 'Platelet or granulocyte contamination impairing expansion'],
+      gate: 'Viability and total live PBMC count logged; cryopreserve backup aliquot if volume allows.',
+      fields: ['gradient_lot', 'centrifuge_rcf', 'cell_density_e6_cells_ml', 'cell_viability_pct', 'backup_vial_id']
+    },
+    {
+      id: 'expand', short: '3. Expansion', title: 'Progenitor / PBMC expansion', day: 'Day −6 to 0',
+      inputs: ['Serum-free expansion medium', 'Cytokine cocktail supporting target blood subset (e.g., CD34+ or non-T-cell PBMC)'],
+      cpps: ['Seeding density within target range', 'Daily or scheduled half-media exchanges', 'Cell health and proliferation kinetics prior to transfection'],
+      risks: ['Over-dilution stalling proliferation', 'Stress or cell death reducing nucleofection recovery'],
+      gate: 'Active expansion confirmed with adequate live cell count and viability prior to Day 0.',
+      fields: ['media_lot', 'cytokine_lot', 'incubator_temp_c', 'incubator_co2_pct', 'cell_viability_pct']
+    },
+    {
+      id: 'reprogram', short: '4. Delivery', title: 'Non-integrating factor delivery', day: 'Day 0',
+      inputs: ['Episomal plasmid mix (Okita et al., 2013: hOCT3/4-shp53-F, hSK, hUL + pCXWB-EBNA1) or Sendai virus vectors', 'Nucleofection buffer / cuvette'],
+      cpps: ['Exact vector mass or MOI per cell count', 'Pulse program and instrument ID', 'Minimal time cells sit in electroporation buffer before/after pulse'],
+      risks: ['Excessive post-pulse cell death from air bubbles or buffer hold time', 'Low delivery efficiency from plasmid degradation or wrong cell-to-vector ratio'],
+      gate: 'Delivery event logged with instrument program, vector lot, and post-delivery plating density.',
+      fields: ['vector_platform', 'plasmid_or_sev_lot', 'pulse_program', 'cells_per_rxn', 'plated_well_id']
+    },
+    {
+      id: 'induce', short: '5. Induction', title: 'Matrix attachment and media transition', day: 'Day 1 to 14',
+      inputs: ['Defined matrix (e.g., recombinant vitronectin or Matrigel)', 'Transition from expansion medium to pluripotent maintenance medium (e.g., E8 or mTeSR1)'],
+      cpps: ['Coating lot and incubation time', 'Gradual media transition schedule', 'Omit mechanical disruption during early attachment'],
+      risks: ['Detachment of nascent adherent clusters during aspiration', 'Spontaneous differentiation or fibroblast-like overgrowth'],
+      gate: 'Compact, refractile ES-like colonies emerging with distinct borders.',
+      fields: ['matrix_lot', 'maintenance_media_lot', 'ph', 'incubator_temp_c', 'first_colony_day']
+    },
+    {
+      id: 'pick', short: '6. Clones', title: 'Colony picking and expansion', day: 'Day 14 to 30+',
+      inputs: ['Selected primary colonies', 'ROCK inhibitor (Y-27632) during stressful transfers as needed', 'Reprogramming-free passage reagents'],
+      cpps: ['Number of independent clones isolated per donor', 'Passage number tracking from P0 onward', 'Gentle clump vs. single-cell dissociation decision'],
+      risks: ['Cross-contamination between neighboring clones', 'Lineage drift or genomic instability under harsh passaging'],
+      gate: 'At least 2–3 morphologically stable clones expanded to master/working stock.',
+      fields: ['clone_id', 'passage_num', 'dissociation_reagent', 'y27632_um', 'freezer_temp_c']
+    },
+    {
+      id: 'qc', short: '7. Release QC', title: 'Characterization and vector clearance', day: 'Passage 5 to 15+',
+      inputs: ['Genomic DNA / RNA extracts', 'Pluripotency antibodies or flow panel', 'Frozen reference donor DNA for STR matching'],
+      cpps: ['STR identity match to donor PBMCs', 'Confirmed vector clearance (PCR for episomal DNA; RT-PCR for Sendai RNA)', 'Normal karyotype / genomic integrity screen'],
+      risks: ['Publishing or banking a misidentified or vector-positive line', 'Undetected recurrent chromosomal abnormalities (e.g., chr 20q, chr 12, chr 17)'],
+      gate: 'All ISSCR 2023 baseline domains pass before downstream differentiation or banking release.',
+      fields: ['cell_identity', 'vector_clear_assay', 'karyotype_result', 'bioburden_cfu_ml', 'endotoxin_eu_ml']
+    }
+  ];
+
+  const svg = document.getElementById('timeline-svg');
+  const pills = document.getElementById('stage-pills');
+  const panel = document.getElementById('stage-panel');
+  let activeIdx = 0;
+
+  function renderTimeline() {
+    const ns = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = '';
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', 64); line.setAttribute('y1', 48);
+    line.setAttribute('x2', 816); line.setAttribute('y2', 48);
+    line.setAttribute('stroke', 'rgba(200,196,188,0.22)');
+    line.setAttribute('stroke-width', '2');
+    svg.appendChild(line);
+
+    const step = (816 - 64) / (STAGES.length - 1);
+    STAGES.forEach((s, i) => {
+      const cx = 64 + i * step;
+      const g = document.createElementNS(ns, 'g');
+      g.style.cursor = 'pointer';
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('aria-label', s.title);
+      g.addEventListener('click', () => selectStage(i));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectStage(i); } });
+
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', 48);
+      c.setAttribute('r', i === activeIdx ? 15 : 11);
+      c.setAttribute('fill', i === activeIdx ? '#e8520a' : '#121210');
+      c.setAttribute('stroke', i === activeIdx ? '#f0ede8' : (i < activeIdx ? '#6fdc8c' : '#e8520a'));
+      c.setAttribute('stroke-width', i === activeIdx ? '2' : '1.5');
+      g.appendChild(c);
+
+      const num = document.createElementNS(ns, 'text');
+      num.setAttribute('x', cx); num.setAttribute('y', 52);
+      num.setAttribute('text-anchor', 'middle');
+      num.setAttribute('fill', i === activeIdx ? '#0a0a09' : '#f0ede8');
+      num.setAttribute('font-family', 'Silkscreen, ui-monospace, monospace');
+      num.setAttribute('font-size', '10');
+      num.textContent = i + 1;
+      g.appendChild(num);
+
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', cx); lbl.setAttribute('y', 82);
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', i === activeIdx ? '#f0ede8' : '#aeaaa2');
+      lbl.setAttribute('font-family', 'Georgia, serif');
+      lbl.setAttribute('font-size', '12');
+      lbl.textContent = s.short.replace(/^\d+\.\s*/, '');
+      g.appendChild(lbl);
+
+      const day = document.createElementNS(ns, 'text');
+      day.setAttribute('x', cx); day.setAttribute('y', 100);
+      day.setAttribute('text-anchor', 'middle');
+      day.setAttribute('fill', '#948f87');
+      day.setAttribute('font-family', 'ui-monospace, monospace');
+      day.setAttribute('font-size', '10');
+      day.textContent = s.day;
+      g.appendChild(day);
+
+      svg.appendChild(g);
+    });
+  }
+
+  function renderPills() {
+    pills.innerHTML = '';
+    STAGES.forEach((s, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stage-btn' + (i === activeIdx ? ' active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false');
+      btn.textContent = s.short;
+      btn.addEventListener('click', () => selectStage(i));
+      pills.appendChild(btn);
+    });
+  }
+
+  function listHTML(items) {
+    return '<ul>' + items.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  }
+
+  function renderPanel() {
+    const s = STAGES[activeIdx];
+    panel.innerHTML = `
+      <div class="stage-panel-head">
+        <h3>${s.title}</h3>
+        <span class="stage-day">${s.day}</span>
+      </div>
+      <div class="stage-grid">
+        <div class="stage-block"><h4>Key inputs</h4>${listHTML(s.inputs)}</div>
+        <div class="stage-block"><h4>Critical parameters</h4>${listHTML(s.cpps)}</div>
+        <div class="stage-block"><h4>Failure modes</h4>${listHTML(s.risks)}</div>
+        <div class="stage-block">
+          <h4>Quality gate</h4>
+          <p>${s.gate}</p>
+          <h4 style="margin-top:12px;">Batch-record fields</h4>
+          <div class="meta-tags">${s.fields.map(f => `<span class="meta-tag">${f}</span>`).join('')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function selectStage(i) {
+    activeIdx = i;
+    renderTimeline();
+    renderPills();
+    renderPanel();
+  }
+
+  selectStage(0);
+
+  /* Y-27632 calculator */
+  const yForm = document.getElementById('y-form');
+  const yStock = document.getElementById('y-stock');
+  const yTarget = document.getElementById('y-target');
+  const yVol = document.getElementById('y-vol');
+
+  function updateY() {
+    const mw = parseFloat(yForm.value) || 320.26;
+    const stockMM = Math.max(0.01, parseFloat(yStock.value) || 10);
+    const targetUM = Math.max(0.01, parseFloat(yTarget.value) || 10);
+    const volML = Math.max(0.01, parseFloat(yVol.value) || 10);
+    const stockUM = stockMM * 1000;
+    const addUL = (targetUM * (volML * 1000)) / stockUM;
+    const mg1mL = stockMM * 0.001 * mw;
+    const df = stockUM / targetUM;
+    document.getElementById('y-add-ul').textContent = addUL >= 100 ? `${addUL.toFixed(0)} µL` : `${addUL.toFixed(1)} µL`;
+    document.getElementById('y-mg-1ml').textContent = `${mg1mL.toFixed(2)} mg`;
+    document.getElementById('y-df').textContent = df >= 10 ? `${df.toFixed(0)}×` : `${df.toFixed(1)}×`;
+  }
+  [yForm, yStock, yTarget, yVol].forEach(el => el.addEventListener('input', updateY));
+  updateY();
+
+  /* Seeding scaler */
+  const FORMATS = [
+    { name: '6-well', area: 9.5, media: '2.0' },
+    { name: '12-well', area: 3.8, media: '1.0' },
+    { name: '24-well', area: 1.9, media: '0.5' },
+    { name: '48-well', area: 0.95, media: '0.25' },
+    { name: '96-well', area: 0.32, media: '0.1' },
+    { name: '10 cm dish', area: 55.0, media: '10.0' }
+  ];
+  const sRef = document.getElementById('s-ref');
+  const sCells = document.getElementById('s-cells');
+  const sCount = document.getElementById('s-count');
+  const scaleBody = document.querySelector('#scale-table tbody');
+
+  function fmtCells(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    return Math.round(n).toLocaleString('en-US');
+  }
+
+  function updateScale() {
+    const refArea = parseFloat(sRef.value) || 9.5;
+    const cells = Math.max(0, parseFloat(sCells.value) || 0);
+    const count = Math.max(1, parseInt(sCount.value, 10) || 1);
+    const density = cells / refArea;
+    document.getElementById('s-density').textContent = Math.round(density).toLocaleString('en-US');
+    document.getElementById('s-total').textContent = fmtCells(cells * count);
+    scaleBody.innerHTML = FORMATS.map(f => {
+      const scaled = density * f.area;
+      return `<tr><td>${f.name}</td><td class="num">${f.area}</td><td class="num">${fmtCells(scaled)}</td><td class="num">${f.media}</td></tr>`;
+    }).join('');
+  }
+  [sRef, sCells, sCount].forEach(el => el.addEventListener('input', updateScale));
+  updateScale();
+
+  /* ISSCR 2023 QC checklist */
+  const QC_ITEMS = [
+    { id: 'str', title: 'Authentication / STR match', desc: 'Confirm clonal line matches the source donor PBMC DNA profile and shows no cross-contamination.' },
+    { id: 'myco', title: 'Mycoplasma and sterility', desc: 'Document negative mycoplasma testing prior to banking and downstream experiments.' },
+    { id: 'vector', title: 'Integration-free vector clearance', desc: 'PCR for episomal plasmid loss or RT-PCR for Sendai RNA clearance at target passage.' },
+    { id: 'pluri', title: 'Pluripotency markers', desc: 'Expression of core nuclear and surface markers (e.g., OCT4, NANOG, SOX2, TRA-1-60/SSEA-4).' },
+    { id: 'trilin', title: 'Trilineage differentiation potential', desc: 'Evidence of ectoderm, mesoderm, and endoderm marker induction in directed or EB assays.' },
+    { id: 'karyo', title: 'Genomic integrity', desc: 'G-band karyotype or SNP array to screen for aneuploidy and recurrent culture-acquired CNVs.' },
+    { id: 'meta', title: 'Minimum reporting metadata', desc: 'Record donor source, reprogramming method, passage number, matrix/media lots, and culture history.' }
+  ];
+  const qcList = document.getElementById('qc-list');
+  const qcScore = document.getElementById('qc-score');
+  const qcBar = document.getElementById('qc-bar');
+  const STORAGE_KEY = 'ipsc-qc-v1';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch {}
+  }
+
+  let qcState = loadState();
+  function renderQC() {
+    qcList.innerHTML = '';
+    let done = 0;
+    QC_ITEMS.forEach(item => {
+      const checked = Boolean(qcState[item.id]);
+      if (checked) done++;
+      const label = document.createElement('label');
+      label.className = 'qc-item' + (checked ? ' done' : '');
+      label.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''} /><div><span class="title">${item.title}</span><span class="desc">${item.desc}</span></div>`;
+      label.querySelector('input').addEventListener('change', (e) => {
+        qcState[item.id] = e.target.checked;
+        saveState(qcState);
+        renderQC();
+      });
+      qcList.appendChild(label);
+    });
+    qcScore.textContent = `${done} / ${QC_ITEMS.length} complete`;
+    qcBar.style.width = `${Math.round((done / QC_ITEMS.length) * 100)}%`;
+  }
+  document.getElementById('qc-reset').addEventListener('click', () => {
+    qcState = {};
+    saveState(qcState);
+    renderQC();
+  });
+  renderQC();
+})();
+</script>
+</body>
+</html>
