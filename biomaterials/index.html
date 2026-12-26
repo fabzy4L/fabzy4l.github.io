@@ -247,11 +247,11 @@
       <div class="fig-grid">
         <figure>
           <img src="rheology_g_storage.jpg" alt="Storage modulus G prime across angular frequency 0.5 to 50 rad/s for control, PF108, SDS, and CTAB hydrogels" loading="lazy" />
-          <figcaption><strong>Rheology (0.5–50 sweep; CSV header lists rad/s, 2019 paper lists Hz):</strong> affine rubber-elasticity fit gives 1.5–3.0 mol/m³ active chain density (phantom f = 4: 3.1–6.1 mol/m³) and 8–10 nm mesh size (CTAB densest).</figcaption>
+          <figcaption><strong>Rheology (0.5–50 Hz, 1% strain; CSV column mislabeled rad/s):</strong> affine rubber-elasticity fit gives 1.5–3.0 mol/m³ active chain density (phantom f = 4: 3.1–6.1 mol/m³) and 8–10 nm mesh size (CTAB densest; dissertation elastic modulus Control ~13, PF108 ~18.5, SDS ~19, CTAB ~26 kPa).</figcaption>
         </figure>
         <figure>
           <img src="dma_vs_entropic.jpg" alt="DMA temperature sweep versus ideal entropic rubber elasticity prediction" loading="lazy" />
-          <figcaption><strong>DMA temperature sweeps (25–60 °C; one run to 100 °C):</strong> modulus softens 32–44% from 25 to 60 °C rather than stiffening with T, pointing to Ca²⁺ crosslink dissociation and dehydration (absolute E′ 26–87 MPa reflects 7–49% drying shrinkage).</figcaption>
+          <figcaption><strong>DMA temperature sweeps (25–60 °C; PF108 run to 100 °C, T<sub>g</sub> = 87.95 °C):</strong> modulus softens 32–44% from 25 to 60 °C rather than stiffening with T, pointing to Ca²⁺ crosslink dissociation and dehydration (absolute E′ 26–87 MPa in raw CSV reflects 7–49% drying shrinkage).</figcaption>
         </figure>
         <figure>
           <img src="tensile_stress_strain.jpg" alt="ASTM D638 MTS tensile stress-strain curves for alginate hydrogels" loading="lazy" />
@@ -281,11 +281,11 @@
       <div class="fig-grid">
         <figure>
           <img src="cnt_percolation_mc.jpg" alt="Monte Carlo 3D stick percolation curve for HiPco SWCNT aspect ratio 33.6" loading="lazy" />
-          <figcaption><strong>3D stick percolation:</strong> ImageJ CNT aspect ratio (AR = 33.6; raw CSV units nm vs pixels unconfirmed) gives percolation threshold φ<sub>c</sub> ≈ 0.02; the 25 ppm loading sits ~1,000× below geometric percolation.</figcaption>
+          <figcaption><strong>3D stick percolation &amp; conductivity:</strong> ImageJ CNT bundle dimensions (~11–23 nm OD, ~355–705 nm length; AR = 33.6; DLS hydrodynamic size PF108 587 nm, SDS 340 nm, CTAB 697 nm) give φ<sub>c</sub> ≈ 0.02 (~1,000× above 25 ppm bulk). In 1× PBS, SWCNT-PF108 still reached ~2.09 mS/cm crosslinked vs ~1.57 mS/cm Control (p &lt; 0.05).</figcaption>
         </figure>
         <figure>
           <img src="cnt_alignment.jpg" alt="Magnetic and electric alignment energy vs thermal energy kT in a 1 T pulsed field" loading="lazy" />
-          <figcaption><strong>1 T pulsed field model (2020 device, not applied to measured gels):</strong> assuming Δχ = 10⁻⁵, magnetic torque gives U/k<sub>B</sub>T ≈ 2.3×10⁻⁴ for single tubes vs ~0.38 for bundles; diamagnetic water levitation requires B·dB/dz ≈ 1,364 T²/m.</figcaption>
+          <figcaption><strong>Magnetic alignment model (Appendix Halbach array FEM &gt;1.43 T &amp; DIY induction coil):</strong> at 1 T assuming Δχ = 10⁻⁵, magnetic torque gives U/k<sub>B</sub>T ≈ 2.3×10⁻⁴ for single tubes vs ~0.38 for bundles; diamagnetic water levitation requires B·dB/dz ≈ 1,364 T²/m.</figcaption>
         </figure>
       </div>
     </div>
@@ -294,7 +294,7 @@
       <div class="fig-grid">
         <figure>
           <img src="oxygen_profiles.jpg" alt="Reaction-diffusion oxygen concentration profiles across hydrogel scaffold thickness" loading="lazy" />
-          <figcaption><strong>Reaction-diffusion O₂ profiles &amp; Live/Dead assay:</strong> 1 mm discs at 2×10⁵ cells/mL retain 89–99% of surface oxygen concentration across the construct core, paired with Live/Dead viability testing of the SWCNT-alginate scaffolds (<a href="https://scholarworks.utep.edu/open_etd/2922/" target="_blank" rel="noopener">UTEP ETD 2922 ↗</a>).</figcaption>
+          <figcaption><strong>Reaction-diffusion O₂ profiles &amp; AC16 Live/Dead assay:</strong> 1 mm discs at 2×10⁵ cells/mL retain 89–99% of surface O₂ across the core. In 72 h AC16 human cardiomyocyte Live/Dead assays (<a href="https://scholarworks.utep.edu/open_etd/2922/" target="_blank" rel="noopener">ETD 2922 ↗</a>), SWCNT-PF108 achieved <strong>80 ± 5%</strong> viability vs <strong>92 ± 8%</strong> Control (n.s.), while SDS and CTAB were cytotoxic, establishing PF108 as the lead formulation.</figcaption>
         </figure>
         <figure>
           <img src="oxygen_critical_thickness.jpg" alt="Critical hypoxic thickness versus cell seeding density" loading="lazy" />
