@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MV-H · HER2</title>
+<meta name="description" content="Structural interface decomposition, empirical alanine-scanning benchmark, and HER2 Domain IV epitope geometry for measles virus hemagglutinin retargeting. Fabian Alvarez-Primo, PhD." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e8520a' stroke-width='3'/%3E%3C/svg%3E" />
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  :root {
+    --bg: #0a0a09;
+    --ink: #f0ede8;
+    --text: #c8c4bc;
+    --text-soft: #aeaaa2;
+    --text-muted: #948f87;
+    --accent: #e8520a;
+    --hair: rgba(200,196,188,0.1);
+    --pixel: 'Silkscreen', ui-monospace, monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--serif);
+    -webkit-font-smoothing: antialiased; margin: 0; line-height: 1.7;
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 3rem 16px 5rem; }
+  .back {
+    display: inline-flex; gap: 0.7rem; font-family: var(--pixel); font-size: 11px;
+    letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent);
+    text-decoration: none; margin-bottom: 2.5rem;
+  }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink); margin: 0 0 0.6rem; line-height: 1.2; font-weight: normal; }
+  .sub { font-family: var(--pixel); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2rem; }
+  .lede { font-size: 1.1rem; color: var(--text-soft); margin-bottom: 3rem; }
+  section { margin-bottom: 3.5rem; }
+  .s-head { display: flex; align-items: baseline; gap: 0.9rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.7rem; margin-bottom: 1.4rem; }
+  .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); }
+  h2 { font-size: 1.15rem; color: var(--ink); margin: 0; font-weight: normal; }
+  p { margin: 0 0 1.1rem; }
+  strong { color: var(--ink); font-weight: normal; border-bottom: 1px solid rgba(232,82,10,0.4); }
+  .scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .plot { width: 100%; min-width: 620px; height: auto; display: block; margin: 1.5rem 0 0.5rem; }
+  .plot text { font-family: var(--pixel); fill: var(--text-muted); }
+  .plot .ax  { font-size: 11px; }
+  .plot .lig { font-size: 11.5px; fill: var(--text-soft); letter-spacing: 0.08em; }
+  .plot .lig.focus { fill: var(--ink); }
+  .plot .val { font-size: 12.5px; font-family: var(--serif); }
+  .plot .gap { font-size: 14px; fill: var(--accent); font-family: var(--serif); }
+  .cap { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); line-height: 1.9; }
+  table { border-collapse: collapse; width: 100%; min-width: 480px; margin: 1.2rem 0 0.6rem; font-size: 0.95rem; }
+  th { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); text-align: right; font-weight: normal; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--hair); }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 0.65rem 0.8rem; text-align: right; border-bottom: 1px solid rgba(200,196,188,0.05); color: var(--text-soft); }
+  td.hi { color: var(--accent); }
+  .fig { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 1.5rem 0 0.5rem; }
+  .fig img { width: 100%; height: auto; display: block; border: 1px solid var(--hair); }
+  @media (max-width: 560px) { .fig { grid-template-columns: 1fr; } }
+  .note { border-left: 2px solid var(--accent); padding: 0.1rem 0 0.1rem 1.1rem; margin: 1.6rem 0; color: var(--text-soft); }
+  ol.refs { margin: 0.6rem 0 0; padding-left: 1.4rem; color: var(--text-soft); font-size: 0.9rem; line-height: 1.65; }
+  ol.refs li { margin-bottom: 0.55rem; }
+  footer { border-top: 1px solid var(--hair); padding-top: 1.5rem; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); line-height: 2.2; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../work/">&larr; Work</a>
+
+  <h1>MV-H retargeting to HER2, in silico</h1>
+  <div class="sub">Measles H protein · CD46 · SLAM · Nectin-4 · HER2 Domain IV</div>
+
+  <p class="lede">
+    Measles virus hemagglutinin binds three human receptors: CD46, SLAM and nectin-4.
+    Redirecting attachment toward HER2 requires ablating all three native footprints while
+    staying close enough to the cell membrane to trigger fusion. Across ten curated PDB structures,
+    an empirical alanine-truncation proxy recalls 9 of 14 published truncation mutants, isolates
+    Y543 as the sole shared triple-receptor hotspot, and reverses an early domain-proximity
+    assumption on HER2 by 52.08 Å.
+  </p>
+
+  <section>
+    <div class="s-head"><span class="s-num">01</span><h2>Three native receptors, one shared groove</h2></div>
+    <p>
+      Superposing CD46 (3INB), SLAM (3ALX) and nectin-4 (4GJT) onto the apo MV-H beta-propeller
+      head (2ZB6, backbone RMSD 0.61 to 0.69 Å) shows three overlapping footprints wrapping the
+      beta4–beta6 lateral rim. Total buried surface area sits in a narrow band from 947.2 to
+      1022.8 Å², while chemistry splits sharply: CD46 and nectin-4 rely on hydrophobic burial and
+      8 to 9 polar contacts with zero salt bridges, whereas SLAM forms 16 to 18 hydrogen-bond
+      proxies and 6 salt bridges centered on R533 and D505.
+    </p>
+    <figure class="fig">
+      <img src="mvh_receptors.jpg" width="1000" height="1000" loading="lazy"
+           alt="Superposition of CD46 in silver, SLAM in bronze, and nectin-4 in cream bound around the charcoal MV-H beta-propeller head, with four candidate ablation sites highlighted in orange spheres" />
+      <img src="mvh_pocket.jpg" width="1000" height="1000" loading="lazy"
+           alt="Close-up of the apo MV-H receptor-binding face showing Y543 and F483 in orange, Y481 and R533 in cream, shared pocket residues in bronze, and the C-terminal T607 anchor sphere at the bottom" />
+    </figure>
+    <p class="cap">Left: CD46 (silver), SLAM (bronze) and nectin-4 (cream) on MV-H (2ZB6, charcoal); candidate sites in orange · Right: apo MV-H ablation face with Y543/F483 (orange), Y481/R533 (cream), shared pocket L482/Y541/R547/S548 (bronze) and C-terminal T607 anchor (bottom) · PyMOL</p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Complex</th><th>PDB</th><th>Res (Å)</th><th>Mean BSA (Å²)</th><th>Contacts (&lt;4.5 Å)</th><th>H-bonds / SB</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>MV-H + CD46 (copy 1)</td><td>3INB (B/C)</td><td>3.10</td><td>1003.9</td><td>197</td><td>9 / 0</td></tr>
+          <tr><td>MV-H + CD46 (copy 2)</td><td>3INB (A/D)</td><td>3.10</td><td>1022.8</td><td>201</td><td>8 / 0</td></tr>
+          <tr><td>MV-H + SLAM (Form II, L482R)</td><td>3ALX</td><td>3.15</td><td>983.0</td><td>269</td><td>18 / 6</td></tr>
+          <tr><td>MV-H + SLAM (Form I, WT)</td><td>3ALZ</td><td>4.52</td><td>963.2</td><td>268</td><td>16 / 6</td></tr>
+          <tr><td>MV-H + Nectin-4 (bio A/B)</td><td>4GJT</td><td>3.10</td><td>947.2</td><td>293</td><td>8 / 0</td></tr>
+          <tr><td>HER2 Dom IV + DARPin G3</td><td>4HRN</td><td>2.65</td><td>701.0</td><td>184</td><td>8 / 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Shrake–Rupley dSASA (1.40 Å probe, 250 points) · H-bond proxies &lt; 3.5 Å · salt bridges &lt; 4.0 Å</p>
+    <p>
+      Six MV-H positions bury at least 5 Å² in every native complex: <strong>Y543</strong>
+      (66.55 / 52.19 / 56.74 Å²), F483 (55.94 / 43.18 / 48.26 Å²), Y541, L482, R547 and S548.
+      Y481 (CD46) and R533 (SLAM) sit 14.2 Å and 21.3 Å away from Y543 on opposite flanks of the
+      groove.
+    </p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">02</span><h2>Benchmark the proxy before ranking mutations</h2></div>
+    <p>
+      Without licensed FoldX or Rosetta binaries installed locally, Stage 2 scores each interface
+      residue by rigid-backbone side-chain truncation beyond C-beta: apolar and polar burial loss
+      weighted at 0.025 and 0.010 kcal/(mol·Å²), plus 0.80 kcal/mol per lost side-chain H-bond
+      proxy and 1.50 kcal/mol per lost salt bridge. Position 482 in SLAM is scored on wild-type
+      3ALZ rather than the engineered L482R fusion 3ALX.
+    </p>
+    <div class="scroller"><svg viewBox="0 0 760 470" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Predicted empirical alanine-scan proxy across 14 published MV-H truncation mutations">
+<line x1="175.0" y1="38.0" x2="175.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="175.0" y="432.0" text-anchor="middle" class="ax">0</text>
+<line x1="227.0" y1="38.0" x2="227.0" y2="412.0" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+<text x="227.0" y="432.0" text-anchor="middle" class="ax">1</text>
+<line x1="279.0" y1="38.0" x2="279.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="279.0" y="432.0" text-anchor="middle" class="ax">2</text>
+<line x1="383.0" y1="38.0" x2="383.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="383.0" y="432.0" text-anchor="middle" class="ax">4</text>
+<line x1="487.0" y1="38.0" x2="487.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="487.0" y="432.0" text-anchor="middle" class="ax">6</text>
+<line x1="591.0" y1="38.0" x2="591.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="591.0" y="432.0" text-anchor="middle" class="ax">8</text>
+<line x1="695.0" y1="38.0" x2="695.0" y2="412.0" stroke="rgba(200,196,188,0.08)"/>
+<text x="695.0" y="432.0" text-anchor="middle" class="ax">10</text>
+<text x="435.0" y="456" text-anchor="middle" class="ax">PREDICTED ΔΔG PROXY (kcal/mol) · DASHED = 1.0 GATE</text>
+<circle cx="175" cy="20" r="4.5" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.2"/>
+<text x="187" y="24" class="ax">CD46</text>
+<circle cx="268" cy="20" r="4.5" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.2"/>
+<text x="280" y="24" class="ax">SLAM</text>
+<circle cx="362" cy="20" r="4.5" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.2"/>
+<text x="374" y="24" class="ax">NECTIN-4</text>
+<text x="161.0" y="50.0" text-anchor="end" class="lig focus">R533A</text>
+<line x1="175.0" y1="46.0" x2="652.0" y2="46.0" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="652.0" cy="46.0" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>R533A (SLAM) — 9.173 kcal/mol proxy</title></circle>
+<text x="663.0" y="50.0" class="val" fill="#a6633c">9.17</text>
+<text x="161.0" y="78.2" text-anchor="end" class="lig">D505A</text>
+<line x1="175.0" y1="74.2" x2="398.9" y2="74.2" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="398.9" cy="74.2" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>D505A (SLAM) — 4.305 kcal/mol proxy</title></circle>
+<text x="409.9" y="78.2" class="val" fill="#a6633c">4.30</text>
+<text x="161.0" y="106.3" text-anchor="end" class="lig focus">Y481A</text>
+<line x1="175.0" y1="102.3" x2="303.5" y2="102.3" stroke="#c8c4bc" stroke-width="1.4" opacity="0.55"/>
+<circle cx="303.5" cy="102.3" r="4.8" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.3"><title>Y481A (CD46) — 2.472 kcal/mol proxy</title></circle>
+<text x="314.5" y="106.3" class="val" fill="#c8c4bc">2.47</text>
+<text x="161.0" y="134.5" text-anchor="end" class="lig">F552A</text>
+<line x1="175.0" y1="130.5" x2="295.6" y2="130.5" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="295.6" cy="130.5" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>F552A (SLAM) — 2.319 kcal/mol proxy</title></circle>
+<text x="306.6" y="134.5" class="val" fill="#a6633c">2.32</text>
+<text x="161.0" y="162.6" text-anchor="end" class="lig focus">Y543A</text>
+<line x1="175.0" y1="158.6" x2="271.0" y2="158.6" stroke="#e8520a" stroke-width="1.4" opacity="0.55"/>
+<circle cx="271.0" cy="158.6" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>Y543A (Nectin-4) — 1.846 kcal/mol proxy</title></circle>
+<text x="282.0" y="162.6" class="val" fill="#e8520a">1.85</text>
+<text x="161.0" y="190.8" text-anchor="end" class="lig">L464A</text>
+<line x1="175.0" y1="186.8" x2="254.1" y2="186.8" stroke="#e8520a" stroke-width="1.4" opacity="0.55"/>
+<circle cx="254.1" cy="186.8" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>L464A (Nectin-4) — 1.522 kcal/mol proxy</title></circle>
+<text x="265.1" y="190.8" class="val" fill="#e8520a">1.52</text>
+<text x="161.0" y="218.9" text-anchor="end" class="lig">Y553A</text>
+<line x1="175.0" y1="214.9" x2="245.3" y2="214.9" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="245.3" cy="214.9" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>Y553A (SLAM) — 1.352 kcal/mol proxy</title></circle>
+<text x="256.3" y="218.9" class="val" fill="#a6633c">1.35</text>
+<text x="161.0" y="247.1" text-anchor="end" class="lig">Y541A</text>
+<line x1="175.0" y1="243.1" x2="234.7" y2="243.1" stroke="#e8520a" stroke-width="1.4" opacity="0.55"/>
+<circle cx="234.7" cy="243.1" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>Y541A (Nectin-4) — 1.149 kcal/mol proxy</title></circle>
+<text x="245.7" y="247.1" class="val" fill="#e8520a">1.15</text>
+<text x="161.0" y="275.2" text-anchor="end" class="lig focus">F483A</text>
+<line x1="175.0" y1="271.2" x2="234.0" y2="271.2" stroke="#e8520a" stroke-width="1.4" opacity="0.55"/>
+<circle cx="234.0" cy="271.2" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>F483A (Nectin-4) — 1.135 kcal/mol proxy</title></circle>
+<text x="245.0" y="275.2" class="val" fill="#e8520a">1.14</text>
+<text x="161.0" y="303.4" text-anchor="end" class="lig">V451A</text>
+<line x1="175.0" y1="299.4" x2="202.6" y2="299.4" stroke="#c8c4bc" stroke-width="1.4" opacity="0.55"/>
+<circle cx="202.6" cy="299.4" r="4.8" fill="#c8c4bc" fill-opacity="0.28" stroke="#c8c4bc" stroke-width="1.3"><title>V451A (CD46) — 0.531 kcal/mol proxy</title></circle>
+<text x="213.6" y="303.4" class="val" fill="#c8c4bc">0.53</text>
+<text x="161.0" y="331.5" text-anchor="end" class="lig">L482A</text>
+<line x1="175.0" y1="327.5" x2="201.4" y2="327.5" stroke="#e8520a" stroke-width="1.4" opacity="0.55"/>
+<circle cx="201.4" cy="327.5" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>L482A (Nectin-4) — 0.507 kcal/mol proxy</title></circle>
+<text x="212.4" y="331.5" class="val" fill="#e8520a">0.51</text>
+<text x="161.0" y="359.7" text-anchor="end" class="lig">I194A</text>
+<line x1="175.0" y1="355.7" x2="195.1" y2="355.7" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="195.1" cy="355.7" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>I194A (SLAM) — 0.386 kcal/mol proxy</title></circle>
+<text x="206.1" y="359.7" class="val" fill="#a6633c">0.39</text>
+<text x="161.0" y="387.8" text-anchor="end" class="lig">D507A</text>
+<line x1="175.0" y1="383.8" x2="183.3" y2="383.8" stroke="#a6633c" stroke-width="1.4" opacity="0.55"/>
+<circle cx="183.3" cy="383.8" r="4.8" fill="#a6633c" fill-opacity="0.28" stroke="#a6633c" stroke-width="1.3"><title>D507A (SLAM) — 0.159 kcal/mol proxy</title></circle>
+<text x="194.3" y="387.8" class="val" fill="#a6633c">0.16</text>
+<text x="161.0" y="416.0" text-anchor="end" class="lig">F549S</text>
+<circle cx="175.0" cy="412.0" r="4.8" fill="#e8520a" fill-opacity="0.28" stroke="#e8520a" stroke-width="1.3"><title>F549S (CD46/Nectin-4) — 0.000 kcal/mol proxy</title></circle>
+<text x="186.0" y="416.0" class="val" fill="#e8520a">0.00</text>
+</svg></div>
+    <p class="cap">14 published MV-H truncation mutants (Vongpunsawad 2004, Nakamura 2004, Rasbach 2013, Zhang 2013) · hover a point for its value</p>
+    <p>
+      The proxy recalls <strong>9 of 14 truncation mutants</strong> at the 1.0 kcal/mol hotspot
+      threshold and 12 of 14 at 0.3 kcal/mol. The two missed truncation sites (D507A at 0.159 and
+      F549S at 0.000) act through local electrostatic pre-organization or beta-blade loop geometry
+      rather than direct receptor surface burial. Steric and charge insertions (A527D, S548L) are
+      not modeled by truncation and wait on FoldX repacking.
+    </p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">03</span><h2>Triple-blinding candidate sets</h2></div>
+    <p>
+      Candidates were gated on additive predicted disruption of at least 1.5 kcal/mol per native
+      receptor and zero buried monomer core mutations (apo 2ZB6 relative SASA &lt; 0.05). The
+      classic double mutant Y481A + R533A fails the gate immediately with 0.000 kcal/mol against
+      nectin-4, reproducing its known retention of epithelial entry.
+    </p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Construct</th><th>Mutations</th><th>CD46</th><th>SLAM</th><th>Nectin-4</th><th>Gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Vongpunsawad ref</td><td>Y481A + R533A</td><td>2.472</td><td>9.173</td><td>0.000</td><td>FLAG_A02</td></tr>
+          <tr><td>Rasbach ref</td><td>Y481A + R533A + S548L + F549S</td><td>2.528</td><td>9.413</td><td>0.266</td><td>FLAG_A02*</td></tr>
+          <tr><td>Minimal 3-mut</td><td>Y481A + R533A + Y543A</td><td class="hi">4.430</td><td class="hi">10.995</td><td class="hi">1.846</td><td class="hi">Cleared</td></tr>
+          <tr><td>Pocket 4-mut</td><td>Y481A + R533A + F483A + Y543A</td><td class="hi">5.686</td><td class="hi">11.792</td><td class="hi">2.981</td><td class="hi">Cleared</td></tr>
+          <tr><td>D505 variant</td><td>Y481A + R533A + D505A + F483A</td><td>3.728</td><td>14.275</td><td>1.439</td><td>FLAG_A02</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">Predicted additive ddG proxy (kcal/mol) · 0 buried core mutations across all five sets · *S548L steric clash unmodeled by Ala truncation</p>
+    <p>
+      <strong>Y543</strong> (apo rSASA 0.224) is the sole residue scoring above 1.0 kcal/mol across
+      all three receptors in the screen: 1.958 on CD46, 1.822 on SLAM (3ALX) and 1.846 on nectin-4.
+      Adding F483A (apo rSASA 0.208) lifts predicted nectin-4 disruption from 1.846 to 2.981
+      kcal/mol and provides redundancy across the hydrophobic groove.
+    </p>
+    <div class="note">
+      Two structural caveats carry into Stage 3. First, Y543 scores 1.822 kcal/mol on SLAM Form II
+      (3ALX, 3.15 Å, engineered L482R) but drops to 0.853 kcal/mol on wild-type Form I (3ALZ,
+      4.52 Å), keeping the 4-mutation set in contention until FoldX repacks both structures.
+      Second, the propeller-closing disulfide C188–C606 (SG–SG 2.03 Å in 2ZB6) sits one residue
+      before the C-terminal fusion anchor T607 (rSASA 0.93), so ColabFold and MD must verify that a
+      (G4S)3-fused binder does not strain that bond.
+    </div>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">04</span><h2>HER2 Domain IV versus Domain II geometry</h2></div>
+    <p>
+      Paramyxovirus fusion triggering favors target attachment within roughly 10 nm of the plasma
+      membrane (Bender <em>et al.</em>, 2016). Superposing HER2 ectodomains from 1S78 (pertuzumab,
+      520 matched CA, RMSD 1.41 Å) and 4HRN (DARPin G3, 70 matched CA, RMSD 0.67 Å) onto 1N8Z
+      (trastuzumab) reverses an early note in the project draft: Domain IV is juxtamembrane and
+      Domain II sits <strong>52.08 Å further</strong> from the C-terminal anchor N607.
+    </p>
+    <figure class="fig">
+      <img src="her2_geometry.jpg" width="1000" height="1000" loading="lazy"
+           alt="Full HER2 ectodomain in charcoal with trastuzumab Fab in cream and DARPin G3 in orange bound to membrane-proximal Domain IV near the orange N607 sphere, while pertuzumab Fab in bronze binds distal Domain II" />
+      <img src="her2_dom4_panels.jpg" width="1000" height="1000" loading="lazy"
+           alt="Cropped HER2 Domain IV target with DARPin G3 in bronze, Panel A hydrophobic hotspots in orange, Panel B trastuzumab loop hotspots in cream, and the N607 anchor sphere at right" />
+    </figure>
+    <p class="cap">Left: HER2 ECD (1N8Z) with trastuzumab (cream), DARPin G3 (orange) and pertuzumab (bronze); dashed vectors to N607 (orange sphere) · Right: Domain IV target (489–607) showing RFdiffusion Panel A (orange), Panel B (cream), DARPin G3 (bronze) and C578–C601 flanking the missing 581–590 loop · PyMOL</p>
+    <div class="scroller"><svg viewBox="0 0 760 410" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Distance of HER2 extracellular domain residues from juxtamembrane anchor N607 comparing Domain II pertuzumab and Domain IV trastuzumab and DARPin G3 epitopes">
+<rect x="245.0" y="48.0" width="158.2" height="296.0" fill="rgba(166,99,60,0.06)"/>
+<rect x="586.8" y="48.0" width="124.5" height="296.0" fill="rgba(232,82,10,0.08)"/>
+<text x="324.1" y="64.0" text-anchor="middle" class="ax">DOM II</text>
+<text x="649.0" y="64.0" text-anchor="middle" class="ax" fill="#e8520a">DOM IV</text>
+<line x1="72.0" y1="344.0" x2="725.0" y2="344.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="348.0" text-anchor="end" class="ax">0</text>
+<line x1="72.0" y1="294.7" x2="725.0" y2="294.7" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="298.7" text-anchor="end" class="ax">20</text>
+<line x1="72.0" y1="245.3" x2="725.0" y2="245.3" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="249.3" text-anchor="end" class="ax">40</text>
+<line x1="72.0" y1="196.0" x2="725.0" y2="196.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="200.0" text-anchor="end" class="ax">60</text>
+<line x1="72.0" y1="146.7" x2="725.0" y2="146.7" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="150.7" text-anchor="end" class="ax">80</text>
+<line x1="72.0" y1="97.3" x2="725.0" y2="97.3" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="101.3" text-anchor="end" class="ax">100</text>
+<line x1="72.0" y1="48.0" x2="725.0" y2="48.0" stroke="rgba(200,196,188,0.07)"/>
+<text x="62.0" y="52.0" text-anchor="end" class="ax">120</text>
+<line x1="176.4" y1="48.0" x2="176.4" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="176.4" y="364.0" text-anchor="middle" class="ax">100</text>
+<line x1="281.9" y1="48.0" x2="281.9" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="281.9" y="364.0" text-anchor="middle" class="ax">200</text>
+<line x1="387.4" y1="48.0" x2="387.4" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="387.4" y="364.0" text-anchor="middle" class="ax">300</text>
+<line x1="492.9" y1="48.0" x2="492.9" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="492.9" y="364.0" text-anchor="middle" class="ax">400</text>
+<line x1="598.4" y1="48.0" x2="598.4" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="598.4" y="364.0" text-anchor="middle" class="ax">500</text>
+<line x1="703.9" y1="48.0" x2="703.9" y2="344.0" stroke="rgba(200,196,188,0.05)"/>
+<text x="703.9" y="364.0" text-anchor="middle" class="ax">600</text>
+<text class="ax" transform="translate(22,196.0) rotate(-90)" text-anchor="middle">DISTANCE TO N607 (Å)</text>
+<text x="398.5" y="396" text-anchor="middle" class="ax">HER2 ECD RESIDUE NUMBER (1N8Z CHAIN E · N-TERM TO N607)</text>
+<circle cx="77" cy="22" r="4" fill="#a6633c" fill-opacity="0.3" stroke="#a6633c" stroke-width="1.2"/>
+<text x="87" y="26" class="ax">PERTUZUMAB · 69.8 Å</text>
+<circle cx="310" cy="22" r="4" fill="#e8520a" fill-opacity="0.3" stroke="#e8520a" stroke-width="1.2"/>
+<text x="320" y="26" class="ax">DARPIN G3 · 41.0 Å</text>
+<circle cx="535" cy="22" r="4" fill="#f0ede8" fill-opacity="0.3" stroke="#f0ede8" stroke-width="1.2"/>
+<text x="545" y="26" class="ax">TRASTUZUMAB · 17.7 Å</text>
+<polyline points="72.0,147.4 74.1,146.1 76.2,150.5 78.3,145.8 80.4,141.8 82.5,128.4 84.7,132.2 86.8,142.0 88.9,130.7 91.0,140.5 93.1,131.4 95.2,143.6 97.3,134.8 99.4,144.5 101.5,134.2 103.6,136.0 105.8,136.3 107.9,146.0 110.0,137.7 112.1,129.7 114.2,122.6 116.3,117.0 118.4,102.4 120.5,112.1 122.6,116.2 124.7,124.2 126.9,115.7 129.0,123.9 131.1,126.7 133.2,136.1 135.3,128.1 137.4,121.1 139.5,114.8 141.6,109.7 143.7,103.1 145.8,99.2 148.0,106.8 150.1,103.4 152.2,113.7 154.3,117.2 156.4,127.1 158.5,137.1 160.6,130.1 162.7,125.7 164.8,119.8 166.9,119.6 169.1,112.7 171.2,106.6 173.3,101.6 175.4,95.6 177.5,94.9 177.5,94.9" fill="none" stroke="rgba(200,196,188,0.34)" stroke-width="1.2"/>
+<polyline points="188.0,79.9 190.2,91.5 192.3,95.2 194.4,88.6 196.5,94.7 198.6,94.6 200.7,104.7 202.8,109.2 204.9,118.9 207.0,117.6 209.1,105.8 211.3,99.1 213.4,94.0 215.5,84.4 217.6,85.2 219.7,78.5 221.8,79.6 223.9,83.3 226.0,92.1 228.1,91.2 230.2,103.9 232.3,103.4 234.5,108.9 236.6,101.8 238.7,103.2 240.8,95.5 242.9,86.1 245.0,77.0 247.1,72.1 249.2,61.7 251.3,59.2 253.4,64.8 255.6,54.2 257.7,65.7 259.8,63.5 261.9,73.4 264.0,85.7 266.1,72.0 268.2,69.0 270.3,81.3 272.4,83.4 274.5,84.8 276.7,90.6 278.8,77.8 280.9,78.1 283.0,88.1 285.1,99.0 287.2,91.7 289.3,79.1 291.4,74.2 293.5,82.4 295.6,90.8 297.8,106.6 299.9,118.5 302.0,114.7 304.1,101.7 306.2,98.0 308.3,98.0 310.4,115.6 312.5,109.4 314.6,111.5 316.7,124.9 318.9,133.2 321.0,136.3 323.1,139.3 325.2,128.0 327.3,131.8 329.4,142.7 331.5,152.8 333.6,168.6 335.7,165.2 337.8,168.9 340.0,164.8 342.1,172.4 344.2,179.2 346.3,175.5 348.4,165.2 350.5,162.3 352.6,163.6 354.7,156.7 356.8,141.9 358.9,150.8 361.1,164.1 363.2,171.1 365.3,175.8 367.4,175.7 369.5,180.1 371.6,181.0 373.7,169.2 375.8,168.8 377.9,173.7 380.0,181.2 382.1,178.6 384.3,189.6 386.4,197.2 388.5,204.7 389.5,203.8" fill="none" stroke="rgba(200,196,188,0.34)" stroke-width="1.2"/>
+<polyline points="393.8,194.6 395.9,191.5 398.0,193.3 400.1,200.5 402.2,209.4 404.3,200.8 406.4,204.7 408.5,200.0 410.6,185.8 412.7,170.8 414.9,177.5 417.0,175.0 419.1,161.0 421.2,163.3 423.3,179.0 425.4,183.0 427.5,186.1 429.6,199.3 431.7,201.6 433.8,216.7 435.9,212.9 438.1,196.6 440.2,182.3 442.3,181.1 444.4,173.3 446.5,160.9 448.6,171.2 450.7,162.6 450.7,162.6" fill="none" stroke="rgba(200,196,188,0.34)" stroke-width="1.2"/>
+<polyline points="456.0,154.1 458.1,165.5 460.2,174.7 462.3,187.1 464.4,199.9 466.5,197.0 468.7,207.1 470.8,212.1 472.9,207.9 475.0,200.3 477.1,187.4 479.2,176.6 481.3,171.4 483.4,163.4 485.5,175.1 487.6,174.4 489.8,186.9 491.9,187.7 494.0,199.7 496.1,200.1 498.2,210.3 500.3,202.6 502.4,187.4 504.5,175.5 506.6,169.4 508.7,161.2 510.8,154.4 513.0,161.8 515.1,172.9 517.2,167.4 519.3,157.5 521.4,167.5 523.5,176.4 525.6,184.9 527.7,194.8 529.8,204.7 531.9,195.1 534.1,181.2 536.2,171.2 538.3,162.1 540.4,159.9 542.5,154.4 544.6,159.5 546.7,163.7 548.8,170.4 550.9,171.9 553.0,176.5 555.2,178.5 557.3,172.7 559.4,182.6 561.5,175.1 563.6,158.1 565.7,160.5 567.8,160.7 569.9,153.4 572.0,147.0 574.1,157.3 576.3,156.9 578.4,154.7 580.5,163.6 582.6,164.4 584.7,175.3 586.8,185.9 588.9,193.2 591.0,197.3 593.1,185.4 595.2,185.9 597.4,189.9 599.5,190.7 601.6,205.7 603.7,201.1 605.8,197.9 607.9,207.7 610.0,212.3 612.1,223.7 614.2,231.1 616.3,218.7 618.5,217.1 620.6,222.4 622.7,237.1 624.8,236.9 626.9,237.9 629.0,250.1 631.1,247.3 633.2,238.3 635.3,229.5 637.4,232.2 639.6,245.9 641.7,258.6 643.8,268.8 645.9,268.9 648.0,256.2 650.1,243.8 652.2,242.5 654.3,253.9 656.4,254.6 658.5,261.6 660.6,277.1 662.8,267.9 664.9,263.6 667.0,276.8 669.1,282.7 671.2,291.8 673.3,293.2 675.4,287.5 677.5,289.9 679.6,297.3 681.7,310.5 682.8,315.4" fill="none" stroke="rgba(200,196,188,0.34)" stroke-width="1.2"/>
+<polyline points="694.4,322.7 696.5,318.4 698.6,303.5 700.7,292.1 702.8,291.3 705.0,305.8 707.1,320.8 709.2,327.9 711.3,344.0 711.3,344.0" fill="none" stroke="rgba(200,196,188,0.34)" stroke-width="1.2"/>
+<circle cx="206.0" cy="120.8" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 128 — 90.50 A from N607</title></circle>
+<circle cx="235.5" cy="99.6" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 156 — 99.10 A from N607</title></circle>
+<circle cx="319.9" cy="137.9" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 236 — 83.55 A from N607</title></circle>
+<circle cx="329.4" cy="142.7" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 245 — 81.59 A from N607</title></circle>
+<circle cx="330.5" cy="149.1" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 246 — 79.03 A from N607</title></circle>
+<circle cx="332.6" cy="160.2" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 248 — 74.51 A from N607</title></circle>
+<circle cx="336.8" cy="167.5" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 252 — 71.54 A from N607</title></circle>
+<circle cx="338.9" cy="160.7" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 254 — 74.30 A from N607</title></circle>
+<circle cx="340.0" cy="164.8" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 255 — 72.64 A from N607</title></circle>
+<circle cx="341.0" cy="173.5" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 256 — 69.11 A from N607</title></circle>
+<circle cx="342.1" cy="172.4" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 257 — 69.58 A from N607</title></circle>
+<circle cx="353.7" cy="157.1" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 268 — 75.78 A from N607</title></circle>
+<circle cx="355.8" cy="149.3" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 270 — 78.93 A from N607</title></circle>
+<circle cx="371.6" cy="181.0" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 285 — 66.07 A from N607</title></circle>
+<circle cx="372.7" cy="171.9" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 286 — 69.79 A from N607</title></circle>
+<circle cx="373.7" cy="169.2" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 287 — 70.85 A from N607</title></circle>
+<circle cx="374.8" cy="166.8" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 288 — 71.84 A from N607</title></circle>
+<circle cx="376.9" cy="169.9" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 290 — 70.59 A from N607</title></circle>
+<circle cx="379.0" cy="177.2" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 292 — 67.61 A from N607</title></circle>
+<circle cx="381.1" cy="176.4" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 294 — 67.95 A from N607</title></circle>
+<circle cx="382.1" cy="178.6" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 295 — 67.07 A from N607</title></circle>
+<circle cx="383.2" cy="187.3" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 296 — 63.53 A from N607</title></circle>
+<circle cx="384.3" cy="189.6" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 297 — 62.60 A from N607</title></circle>
+<circle cx="399.0" cy="193.5" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 311 — 61.03 A from N607</title></circle>
+<circle cx="401.1" cy="205.8" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 313 — 56.04 A from N607</title></circle>
+<circle cx="402.2" cy="209.4" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 314 — 54.56 A from N607</title></circle>
+<circle cx="403.2" cy="202.8" r="3.6" fill="#a6633c" fill-opacity="0.45" stroke="#a6633c" stroke-width="1.1"><title>Pertuzumab contact res 315 — 57.25 A from N607</title></circle>
+<circle cx="656.4" cy="254.6" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact F555 — 36.26 A from N607</title></circle>
+<circle cx="651.2" cy="237.1" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact G550 — 43.32 A from N607</title></circle>
+<circle cx="624.8" cy="236.9" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact L525 — 43.41 A from N607</title></circle>
+<circle cx="633.2" cy="238.3" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact V533 — 42.87 A from N607</title></circle>
+<circle cx="620.6" cy="222.4" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact E521 — 49.29 A from N607</title></circle>
+<circle cx="653.3" cy="245.8" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact V552 — 39.81 A from N607</title></circle>
+<circle cx="611.1" cy="220.7" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact F512 — 49.97 A from N607</title></circle>
+<circle cx="634.3" cy="238.3" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact N534 — 42.86 A from N607</title></circle>
+<circle cx="664.9" cy="263.6" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact V563 — 32.59 A from N607</title></circle>
+<circle cx="623.7" cy="239.5" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact V524 — 42.38 A from N607</title></circle>
+<circle cx="652.2" cy="242.5" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact S551 — 41.15 A from N607</title></circle>
+<circle cx="635.3" cy="229.5" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact A535 — 46.43 A from N607</title></circle>
+<circle cx="625.8" cy="236.0" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact Q526 — 43.79 A from N607</title></circle>
+<circle cx="632.2" cy="245.5" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact Y532 — 39.93 A from N607</title></circle>
+<circle cx="655.4" cy="257.1" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact C554 — 35.24 A from N607</title></circle>
+<circle cx="663.8" cy="267.6" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact C562 — 30.98 A from N607</title></circle>
+<circle cx="636.4" cy="226.1" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact R536 — 47.80 A from N607</title></circle>
+<circle cx="631.1" cy="247.3" r="4.0" fill="#e8520a" fill-opacity="0.35" stroke="#e8520a" stroke-width="1.2"><title>DARPin G3 contact E531 — 39.19 A from N607</title></circle>
+<circle cx="658.5" cy="261.6" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 557 — 33.43 A from N607</title></circle>
+<circle cx="659.6" cy="270.7" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 558 — 29.71 A from N607</title></circle>
+<circle cx="661.7" cy="277.1" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 560 — 27.11 A from N607</title></circle>
+<circle cx="662.8" cy="267.9" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 561 — 30.86 A from N607</title></circle>
+<circle cx="671.2" cy="291.8" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 569 — 21.16 A from N607</title></circle>
+<circle cx="672.3" cy="298.5" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 570 — 18.43 A from N607</title></circle>
+<circle cx="673.3" cy="293.2" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 571 — 20.60 A from N607</title></circle>
+<circle cx="674.4" cy="287.4" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 572 — 22.96 A from N607</title></circle>
+<circle cx="675.4" cy="287.5" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 573 — 22.90 A from N607</title></circle>
+<circle cx="681.7" cy="310.5" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 579 — 13.60 A from N607</title></circle>
+<circle cx="694.4" cy="322.7" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 591 — 8.63 A from N607</title></circle>
+<circle cx="696.5" cy="318.4" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 593 — 10.39 A from N607</title></circle>
+<circle cx="699.7" cy="300.2" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 596 — 17.77 A from N607</title></circle>
+<circle cx="701.8" cy="287.4" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 598 — 22.97 A from N607</title></circle>
+<circle cx="703.9" cy="296.9" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 600 — 19.09 A from N607</title></circle>
+<circle cx="706.0" cy="311.8" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 602 — 13.05 A from N607</title></circle>
+<circle cx="707.1" cy="320.8" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 603 — 9.40 A from N607</title></circle>
+<circle cx="708.1" cy="326.4" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 604 — 7.12 A from N607</title></circle>
+<circle cx="709.2" cy="327.9" r="3.8" fill="#f0ede8" fill-opacity="0.35" stroke="#f0ede8" stroke-width="1.2"><title>Trastuzumab contact res 605 — 6.52 A from N607</title></circle>
+<line x1="350.5" y1="171.9" x2="514.0" y2="171.9" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+<line x1="514.0" y1="300.3" x2="688.1" y2="300.3" stroke="#e8520a" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+<line x1="514.0" y1="171.9" x2="514.0" y2="300.3" stroke="#e8520a" stroke-width="1.2" opacity="0.8"/>
+<text x="504.0" y="241.1" text-anchor="end" class="gap">52.08 Å apart</text>
+</svg></div>
+    <p class="cap">HER2 ECD backbone CA distance to N607 (1N8Z chain E) · Domain II pertuzumab vs Domain IV DARPin G3 and trastuzumab contacts · hover any residue for distance</p>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Epitope</th><th>PDB</th><th>HER2 domain</th><th>Contacts</th><th>Centroid to N607</th><th>Est. to membrane (+1.5 nm)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Trastuzumab</td><td>1N8Z</td><td>Domain IV</td><td>19 (557–605)</td><td class="hi">17.71 Å</td><td class="hi">3.27 nm</td></tr>
+          <tr><td>DARPin G3</td><td>4HRN</td><td>Domain IV</td><td>18 mapped (512–563)</td><td class="hi">40.96 Å</td><td class="hi">5.60 nm</td></tr>
+          <tr><td>Pertuzumab</td><td>1S78</td><td>Domain II (+2 Dom I)</td><td>27 (128–315)</td><td>69.79 Å</td><td>8.48 nm</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">DARPin G3 shares 0 residues with trastuzumab (4HRN D49 / 1N8Z N549 excluded by strict resname match; 40.85 Å if included)</p>
+    <p>
+      Stage 3 targets two non-overlapping Domain IV hotspot panels: Panel A on the DARPin G3
+      hydrophobic face (F512, L525, V533, V552, F555) and Panel B on the juxtamembrane trastuzumab
+      loop (E558, P571, P572, F573, P603). For the transfer control, fusing DARPin G3 (123 aa,
+      0 Cys, instability index 8.1) to the MV-H head via (G4S)3 yields 60.8 to 60.9 kDa, pI 5.47,
+      instability index 28.75 and zero protease motifs inside the linker.
+    </p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">05</span><h2>Scope and pre-GPU audit</h2></div>
+    <p>
+      Nothing on this page measures binding, folding or viral entry. Stage 2 uses a rigid-backbone
+      surface proxy rather than side-chain repacking; FoldX BuildModel, ColabFold monomer and
+      multimer predictions, GPU RFdiffusion/ProteinMPNN runs, ternary MV-F clash geometry (5YXW)
+      and 100 ns molecular dynamics are not yet executed.
+    </p>
+    <p>
+      Auditing raw coordinates, shell scripts and citations before launching cloud GPUs surfaced
+      four items that need patching in the repository first:
+    </p>
+    <div class="note">
+      <strong>Crystal loop gaps in ColabFold FASTAs:</strong> 2ZB6 resolves 427 of 451 residues
+      across 157–607 (missing 167–183 next to C188–C606, and 240–246), and 1N8Z Domain IV resolves
+      109 of 119 residues across 489–607 (missing 581–590, a 6.66 Å CA break bridged by C578–C601
+      with unpaired C604). Extracting sequence straight from crystal coordinates stitches artificial
+      peptide bonds across those breaks; full UniProt sequences (P08362 and P04626) must replace
+      them before ColabFold runs.
+    </div>
+    <p>
+      Second, <code>run_stage3_gcp.sh</code> passes <code>contigmap.contigs=[A489-607/0 65-110]</code>
+      across the missing A581–590 segment, defaults to 50 designs instead of 100, and omits
+      <code>Complex_beta_ckpt.pt</code>. Third, a fallback branch in <code>ablation_scan.py</code>
+      assigns S548L (labeled CD46/SLAM) its nectin-4 score (0.266 vs 0.240 SLAM); because S548L is
+      a steric-insertion control, the 9/14 and 12/14 truncation recall numbers are unchanged.
+    </p>
+    <p>
+      <strong>Revision note:</strong> The pre-build audit replaced three erroneous PDB IDs from the
+      first draft (4NMJ, 1KHP, 6RPW), reversed the Domain II versus Domain IV proximity claim using
+      direct superposition, and corrected three literature entries: an unverified Watkinson &amp;
+      Young (2016) citation with erroneous residue L530A (position 530 is D530 in all five MV-H
+      structures; primary sources are Vongpunsawad 2004 and Nakamura 2004), the 2024 breast cancer
+      virotherapy case report (Forčić <em>et al.</em>, <em>Vaccines</em> 12(9):958, not <em>Viruses</em>
+      16(8):1284), and Allen <em>et al.</em> (<em>Cancer Res</em> 2006, not 2008).
+    </p>
+  </section>
+
+  <section>
+    <div class="s-head"><span class="s-num">06</span><h2>References</h2></div>
+    <ol class="refs">
+      <li>Vongpunsawad S <em>et al.</em> (2004). Selectively receptor-blind measles viruses. <em>J Virol</em> 78(1):302–313. <a href="https://pubmed.ncbi.nlm.nih.gov/14671112/" target="_blank" rel="noopener">PMID 14671112</a></li>
+      <li>Nakamura T <em>et al.</em> (2004). Antibody-targeted cell fusion. <em>Nat Biotechnol</em> 22(3):331–336. <a href="https://pubmed.ncbi.nlm.nih.gov/14990955/" target="_blank" rel="noopener">PMID 14990955</a></li>
+      <li>Allen C <em>et al.</em> (2006). Retargeted oncolytic measles strains entering via EGFRvIII. <em>Cancer Res</em> 66(24):11840–11850. <a href="https://pubmed.ncbi.nlm.nih.gov/17178881/" target="_blank" rel="noopener">PMID 17178881</a></li>
+      <li>Hasegawa K <em>et al.</em> (2007). Affinity thresholds for membrane fusion triggering by viral glycoproteins. <em>J Virol</em> 81(23):13149–13157. <a href="https://pubmed.ncbi.nlm.nih.gov/17804513/" target="_blank" rel="noopener">PMID 17804513</a></li>
+      <li>Hashiguchi T <em>et al.</em> (2007). Crystal structure of measles virus hemagglutinin (PDB 2ZB6). <em>PNAS</em> 104(49):19535–19540. <a href="https://pubmed.ncbi.nlm.nih.gov/18003910/" target="_blank" rel="noopener">PMID 18003910</a></li>
+      <li>Santiago C <em>et al.</em> (2010). Structure of MV-H bound to CD46 (PDB 3INB). <em>Nat Struct Mol Biol</em> 17(1):124–129. <a href="https://pubmed.ncbi.nlm.nih.gov/20010840/" target="_blank" rel="noopener">PMID 20010840</a></li>
+      <li>Hashiguchi T <em>et al.</em> (2011). Structure of MV-H bound to SLAM (PDB 3ALX, 3ALZ). <em>Nat Struct Mol Biol</em> 18(2):135–141. <a href="https://pubmed.ncbi.nlm.nih.gov/21217702/" target="_blank" rel="noopener">PMID 21217702</a></li>
+      <li>Mühlebach MD <em>et al.</em> (2011). Adherens junction protein nectin-4 is the epithelial receptor for measles virus. <em>Nature</em> 480(7378):530–533. <a href="https://pubmed.ncbi.nlm.nih.gov/22048310/" target="_blank" rel="noopener">PMID 22048310</a></li>
+      <li>Zhang X <em>et al.</em> (2013). Structure of MV-H bound to nectin-4 (PDB 4GJT). <em>Nat Struct Mol Biol</em> 20(1):67–72. <a href="https://pubmed.ncbi.nlm.nih.gov/23202587/" target="_blank" rel="noopener">PMID 23202587</a></li>
+      <li>Friedrich K <em>et al.</em> (2013). DARPin-targeting of measles virus: unique bispecificity, effective oncolysis, and enhanced safety. <em>Mol Ther</em> 21(4):849–859. <a href="https://pubmed.ncbi.nlm.nih.gov/23380817/" target="_blank" rel="noopener">PMID 23380817</a></li>
+      <li>Rasbach A <em>et al.</em> (2013). Replacing MV-H receptor attachment with an autonomous HER2/neu binder. <em>J Virol</em> 87(11):6246–6256. <a href="https://pubmed.ncbi.nlm.nih.gov/23536664/" target="_blank" rel="noopener">PMID 23536664</a></li>
+      <li>Jost C <em>et al.</em> (2013). Structural basis for HER2 binding by DARPin G3 (PDB 4HRN). <em>Structure</em> 21(11):1979–1991. <a href="https://pubmed.ncbi.nlm.nih.gov/24095059/" target="_blank" rel="noopener">PMID 24095059</a></li>
+      <li>Hanauer JRH <em>et al.</em> (2016). Bispecific oncolytic measles viruses targeting HER2/neu or EpCAM. <em>Mol Ther Oncolytics</em> 3:16003. <a href="https://pubmed.ncbi.nlm.nih.gov/27119117/" target="_blank" rel="noopener">PMID 27119117</a></li>
+      <li>Bender RR <em>et al.</em> (2016). Receptor-targeted paramyxovirus glycoproteins reveal a preference for membrane-proximal attachment. <em>PLoS Pathog</em> 12(6):e1005641. <a href="https://pubmed.ncbi.nlm.nih.gov/27281338/" target="_blank" rel="noopener">PMID 27281338</a></li>
+      <li>Cho HS <em>et al.</em> (2003). Structure of the HER2 extracellular region bound to trastuzumab (PDB 1N8Z). <em>Nature</em> 421(6924):756–760. <a href="https://pubmed.ncbi.nlm.nih.gov/12610629/" target="_blank" rel="noopener">PMID 12610629</a></li>
+      <li>Franklin MC <em>et al.</em> (2004). Structure of the ErbB2–pertuzumab complex (PDB 1S78). <em>Cancer Cell</em> 5(4):317–328. <a href="https://pubmed.ncbi.nlm.nih.gov/15093537/" target="_blank" rel="noopener">PMID 15093537</a></li>
+      <li>Hashiguchi T <em>et al.</em> (2018). Prefusion measles virus fusion protein structures (PDB 5YXW). <em>PNAS</em> 115(10):2496–2501. <a href="https://pubmed.ncbi.nlm.nih.gov/29463726/" target="_blank" rel="noopener">PMID 29463726</a></li>
+      <li>Tien MZ <em>et al.</em> (2013). Maximum allowed solvent accessibilities of residues in proteins. <em>PLoS ONE</em> 8(11):e80635. <a href="https://pubmed.ncbi.nlm.nih.gov/24278298/" target="_blank" rel="noopener">PMID 24278298</a></li>
+      <li>Chothia C (1974), Sharp KA <em>et al.</em> (1991), Fersht AR <em>et al.</em> (1985). Hydrophobic burial and hydrogen-bond energy scales. <a href="https://pubmed.ncbi.nlm.nih.gov/4819639/" target="_blank" rel="noopener">PMID 4819639</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/2011744/" target="_blank" rel="noopener">2011744</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/3845322/" target="_blank" rel="noopener">3845322</a></li>
+      <li>Jumper J <em>et al.</em> (2021), Dauparas J <em>et al.</em> (2022), Watson JL <em>et al.</em> (2023). AlphaFold2, ProteinMPNN and RFdiffusion. <a href="https://pubmed.ncbi.nlm.nih.gov/34265844/" target="_blank" rel="noopener">PMID 34265844</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/36108050/" target="_blank" rel="noopener">36108050</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/37433327/" target="_blank" rel="noopener">37433327</a></li>
+      <li>Forčić D <em>et al.</em>, Halassy B (2024). Unconventional case study of neoadjuvant oncolytic virotherapy for recurrent breast cancer. <em>Vaccines</em> 12(9):958. <a href="https://pubmed.ncbi.nlm.nih.gov/39339989/" target="_blank" rel="noopener">PMID 39339989</a></li>
+    </ol>
+  </section>
+
+  <footer>
+    Source repository: fabzy4L/mv-h-retargeting (private)<br />
+    Values read from results/stage1/stage1_interface_summary.json, results/stage2/stage2_ablation_summary.json, results/stage2/literature_benchmark.csv and results/stage3/stage3_prep_summary.json<br />
+    All results predicted. No binding or viral entry was measured here. Not medical advice.<br />
+    Fabian Alvarez-Primo, PhD
+  </footer>
+
+</div>
+</body>
+</html>
