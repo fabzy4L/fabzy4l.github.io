@@ -207,6 +207,15 @@
         <p class="card-body">Interactive TPMS implicit-surface slice generator (gyroid, Schwartz-P, diamond), 3D STL renders from the five-stage DICOM-to-scaffold pipeline (V2 marching cubes reproduces Allevi <code>meniscus-flat.stl</code> within <strong>3.1% volume and passes 7/7 geometric checks</strong>; synthetic round trip, Research use only), and my UTEP / Keck Center additive-manufacturing and mechanical testing record.</p>
         <p class="card-skills">CAD / mesh generation · marching cubes · TPMS geometry · DICOM · trimesh · SimpleITK · Python</p>
       </a>
+      <a class="card wide" href="../martensite/">
+        <div class="card-top"><span class="card-name">Martensite start (Ms) · Hybrid ML &amp; conformal UQ</span><span class="status live">Live</span></div>
+        <div class="card-thumbs">
+          <img src="../martensite/parity_comparison.png" alt="10-fold out-of-fold parity plots comparing Andrews 1965, composition-only LightGBM, and hybrid PTMC plus Ghosh-Olson LightGBM across 1,304 steels" loading="lazy" />
+          <img src="../martensite/uq_and_novelty.png" alt="Risk-coverage curve and prediction error versus normalized Mahalanobis distance D with 90 percent split conformal coverage" loading="lazy" />
+        </div>
+        <p class="card-body">Interactive browser-side hybrid LightGBM surrogate (40 trees, 15 wt% + 18 PTMC and Ghosh–Olson driving-force descriptors; held-out RMSE 28.62 K, R² = 0.938) paired with Andrews (1965), Payson–Savage (1944), van Bohemen PAGS shift, and a Ledoit–Wolf Mahalanobis novelty router. On <strong>1,304 deduplicated steels</strong>, physics features cut 10-fold CV RMSE by <strong>18.7% for LightGBM (34.84 → 28.31 K)</strong> and reach <strong>27.18 K (R² = 0.941)</strong> with ExtraTrees; studentized split conformal calibration fixes bootstrap undercoverage from 61.7% to <strong>91.2% at nominal 90%</strong>.</p>
+        <p class="card-skills">physical metallurgy · PTMC · Ghosh–Olson driving force · LightGBM · split conformal UQ · Mahalanobis OOD · Python / JS</p>
+      </a>
       <a class="card wide" href="../fea-thermo/">
         <div class="card-top"><span class="card-name">FEA, phase diagrams &amp; AM thermal models</span><span class="status live">Live</span></div>
         <p class="card-body">Three standalone browser-side engineering solvers built from governing equations: a <strong>2D steady-state Poisson heat-conduction solver</strong> (36×36 SOR grid for 304L, 6061 Al and Ti-6Al-4V), a <strong>regular-solution Gibbs free-energy and T–x miscibility-gap explorer</strong> with binodal, spinodal and lever-rule readouts, and an <strong>analytical 3D Rosenthal laser melt-pool model</strong> for metal additive manufacturing.</p>

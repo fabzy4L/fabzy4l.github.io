@@ -30,6 +30,7 @@ Project folders, grouped as the `/work/` sections group them:
 | `biomaterials/` | Hydrogel mechanics, bioink flow, SEM micrographs, O₂ transport, six physics models |
 | `bioprint/` | DICOM-to-scaffold pipeline, TPMS surfaces, AM and mechanical testing record |
 | `fea-thermo/` | 2D heat conduction, regular-solution phase diagrams, Rosenthal melt pool |
+| `martensite/` | Hybrid PTMC/Ghosh–Olson Ms predictor, split conformal UQ, Mahalanobis novelty router |
 | `bioprinter/` | Syringe-pump kinematics and Marlin G-code generator (hardware on hold) |
 | `nand-cpu/` | NAND gate synthesis, 16-bit Hack ALU, Verilog for a Tang Nano 9K |
 | `ipsc/` | PBMC-to-iPSC workflow reference, bench calculators, ISSCR 2023 checklist |

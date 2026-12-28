@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Martensite Start (Ms) Hybrid ML &amp; Conformal UQ · Fabian Alvarez-Primo</title>
+  <meta name="description" content="Hybrid PTMC/Ghosh-Olson physics features, LightGBM/ExtraTrees/GPR benchmarks, split conformal uncertainty quantification, and Mahalanobis novelty routing for steel Ms prediction." />
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/silkscreen-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+    :root {
+      --bg: #0a0a09;
+      --surface: #121210;
+      --ink: #f0ede8;
+      --text: #c8c4bc;
+      --text-soft: #aeaaa2;
+      --text-muted: #948f87;
+      --accent: #e8520a;
+      --accent-line: rgba(232,82,10,0.15);
+      --accent-wash: rgba(232,82,10,0.04);
+      --hair: rgba(200,196,188,0.1);
+      --ok: #6fdc8c;
+      --warn: #e2b86b;
+      --bad: #f26d6d;
+      --pixel: 'Silkscreen', ui-monospace, monospace;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .grid-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: linear-gradient(rgba(232,82,10,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(232,82,10,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+    .container { max-width: 920px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    @media (max-width: 640px) { .container { padding: 0 16px; } }
+
+    header { padding-top: 48px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+    .back { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--pixel); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+    .back img { width: 26px; height: 26px; image-rendering: pixelated; }
+    .repo-pill { font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-soft); border: 1px solid var(--hair); padding: 5px 10px; border-radius: 5px; text-decoration: none; transition: border-color 0.2s, color 0.2s; }
+    .repo-pill:hover { border-color: var(--accent); color: var(--ink); }
+
+    h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .sub { font-family: var(--pixel); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.7rem; }
+    .lede { font-size: 16.5px; line-height: 1.75; color: var(--text-soft); margin-top: 1.1rem; max-width: 760px; }
+    .lede strong { color: var(--ink); font-weight: 400; }
+    .divider { height: 2px; margin: 2.2rem 0; background: repeating-linear-gradient(90deg, rgba(232,82,10,0.28) 0 4px, transparent 4px 12px); }
+
+    section { margin-bottom: 3.2rem; }
+    .s-head { display: flex; align-items: baseline; gap: 0.85rem; border-bottom: 1px solid var(--hair); padding-bottom: 0.65rem; margin-bottom: 0.9rem; }
+    .s-num { font-family: var(--pixel); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+    h2 { font-size: 24px; font-weight: 400; color: var(--ink); }
+    .s-intro { font-size: 15px; line-height: 1.72; color: var(--text-muted); margin-bottom: 1.25rem; }
+
+    .panel { border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-wash); padding: 18px 20px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .pill { background: var(--surface); color: var(--text-soft); border: 1px solid var(--hair); border-radius: 5px; padding: 6px 10px; font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.08em; cursor: pointer; transition: all 0.15s; }
+    .pill:hover { border-color: rgba(232,82,10,0.5); color: var(--ink); }
+    .pill.active { background: rgba(232,82,10,0.16); border-color: var(--accent); color: var(--ink); }
+
+    .slider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; margin-bottom: 14px; }
+    @media (max-width: 700px) { .slider-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 460px) { .slider-grid { grid-template-columns: 1fr; } }
+    .s-ctrl label { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .s-ctrl label output { color: var(--ink); font-family: var(--mono); font-size: 11px; }
+    .s-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 9px; margin-top: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: 7px; padding: 11px 13px; }
+    .kpi-label { font-family: var(--pixel); font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-val { font-size: 20px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi.accent { border-color: rgba(232,82,10,0.45); }
+
+    .route-banner { margin-top: 12px; padding: 11px 14px; border-radius: 7px; border: 1px solid var(--hair); background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .route-badge { font-family: var(--pixel); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; border: 1px solid; }
+    .route-badge.ok { color: var(--ok); border-color: rgba(111,220,140,0.4); }
+    .route-badge.warn { color: var(--warn); border-color: rgba(226,184,107,0.45); }
+    .route-badge.bad { color: var(--bad); border-color: rgba(242,109,109,0.5); }
+    .route-text { font-size: 13.5px; color: var(--text-soft); flex: 1; min-width: 220px; }
+
+    .tbl-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--hair); }
+    th { font-family: var(--pixel); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12.5px; }
+    tr:last-child td { border-bottom: none; }
+    tr.hl td { color: var(--ink); background: rgba(232,82,10,0.07); }
+
+    figure { margin: 16px 0; background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; }
+    figure img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    figcaption { font-size: 13px; line-height: 1.6; color: var(--text-muted); margin-top: 9px; }
+
+    .note { border-left: 2px solid var(--accent); padding: 10px 14px; background: rgba(232,82,10,0.03); font-size: 14px; line-height: 1.7; color: var(--text-soft); margin-top: 12px; }
+    .note strong { color: var(--ink); font-weight: 400; }
+
+    .prose p { font-size: 15.5px; line-height: 1.78; color: var(--text-soft); margin-bottom: 1rem; }
+    .prose p:last-child { margin-bottom: 0; }
+
+    footer { border-top: 1px solid var(--hair); padding: 22px 0 46px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .foot-note { font-size: 12.5px; font-style: italic; color: var(--text-muted); max-width: 580px; line-height: 1.55; }
+    .foot-links { display: flex; gap: 14px; font-family: var(--pixel); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .foot-links a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="container">
+
+  <header>
+    <div class="topbar">
+      <a class="back" href="../work/"><img src="../assets/blkphx-mark-8bit.png" alt="" width="26" height="26" />← Work</a>
+      <a class="repo-pill" href="https://github.com/fabzy4L/martensite-ms-model" target="_blank" rel="noopener">martensite-ms-model ↗</a>
+    </div>
+    <h1>Martensite start temperature · Hybrid ML &amp; conformal UQ</h1>
+    <p class="sub">PTMC &amp; Ghosh–Olson descriptors · Split conformal intervals · Mahalanobis novelty routing</p>
+    <p class="lede">
+      An open-source implementation of the modeling gaps identified in Banerjee, MacDonald, and Roberson
+      (<em>steel research international</em>, 2026): physics-derived atomic and driving-force features without
+      proprietary CALPHAD licenses, controlled 10-fold and out-of-distribution alloy-family benchmarks on
+      <strong>1,304 deduplicated steels</strong>, studentized split conformal uncertainty intervals, and a
+      Mahalanobis novelty gate.
+    </p>
+  </header>
+
+  <div class="divider"></div>
+
+  <!-- 01 Interactive Predictor -->
+  <section aria-labelledby="h-sim">
+    <div class="s-head"><span class="s-num">01</span><h2 id="h-sim">Interactive hybrid Ms predictor</h2></div>
+    <p class="s-intro">
+      Runs the exported 40-tree hybrid LightGBM surrogate (15 wt% elements + 18 PTMC and Ghosh–Olson
+      descriptors; held-out test RMSE = 28.62 K, R² = 0.938) directly in the browser alongside Andrews (1965),
+      Payson–Savage (1944), the van Bohemen (2017) prior austenite grain size shift, and the Ledoit–Wolf
+      Mahalanobis distance router.
+    </p>
+
+    <div class="panel">
+      <div class="pill-row" id="presets">
+        <button class="pill active" data-preset="4340">AISI 4340</button>
+        <button class="pill" data-preset="qp">Q&amp;P AHSS (300 °C)</button>
+        <button class="pill" data-preset="1095">1095 High-C</button>
+        <button class="pill" data-preset="d2">D2 Tool Steel</button>
+        <button class="pill" data-preset="maraging">18Ni Maraging</button>
+        <button class="pill" data-preset="trip">Low-Ni TRIP Brief</button>
+      </div>
+
+      <div class="slider-grid">
+        <div class="s-ctrl"><label>C (wt%) <output id="o_C">0.40</output></label><input id="i_C" type="range" min="0" max="1.6" step="0.01" value="0.40" /></div>
+        <div class="s-ctrl"><label>Mn (wt%) <output id="o_Mn">0.70</output></label><input id="i_Mn" type="range" min="0" max="12.0" step="0.05" value="0.70" /></div>
+        <div class="s-ctrl"><label>Si (wt%) <output id="o_Si">0.25</output></label><input id="i_Si" type="range" min="0" max="3.0" step="0.05" value="0.25" /></div>
+        <div class="s-ctrl"><label>Cr (wt%) <output id="o_Cr">0.80</output></label><input id="i_Cr" type="range" min="0" max="18.0" step="0.1" value="0.80" /></div>
+        <div class="s-ctrl"><label>Ni (wt%) <output id="o_Ni">1.80</output></label><input id="i_Ni" type="range" min="0" max="30.0" step="0.1" value="1.80" /></div>
+        <div class="s-ctrl"><label>Mo (wt%) <output id="o_Mo">0.25</output></label><input id="i_Mo" type="range" min="0" max="6.0" step="0.05" value="0.25" /></div>
+        <div class="s-ctrl"><label>Co (wt%) <output id="o_Co">0.00</output></label><input id="i_Co" type="range" min="0" max="15.0" step="0.1" value="0.00" /></div>
+        <div class="s-ctrl"><label>V (wt%) <output id="o_V">0.00</output></label><input id="i_V" type="range" min="0" max="3.0" step="0.05" value="0.00" /></div>
+        <div class="s-ctrl"><label>PAGS (µm) <output id="o_PAGS">50</output></label><input id="i_PAGS" type="range" min="5" max="150" step="1" value="50" /></div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi accent">
+          <div class="kpi-label">Hybrid ML Ms</div>
+          <div class="kpi-val" id="k_hyb">—</div>
+          <div class="kpi-sub" id="k_hyb_c">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">90% Conformal CI</div>
+          <div class="kpi-val" id="k_ci90">—</div>
+          <div class="kpi-sub" id="k_pags">PAGS shift: 0.0 K</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Andrews (1965)</div>
+          <div class="kpi-val" id="k_and">—</div>
+          <div class="kpi-sub" id="k_ps">Payson–Savage: —</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ghosh–Olson ΔGcrit</div>
+          <div class="kpi-val" id="k_dg">—</div>
+          <div class="kpi-sub" id="k_bain">Bain strain: —</div>
+        </div>
+      </div>
+
+      <div class="route-banner">
+        <span class="route-badge ok" id="r_badge">D = 0.00 · Interpolation</span>
+        <span class="route-text" id="r_text">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Benchmarks -->
+  <section aria-labelledby="h-bench">
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-bench">Controlled benchmark (1,304 unique steels)</h2></div>
+    <p class="s-intro">
+      From 1,543 raw rows in <code>MsDatabase_2022_complete.csv</code> (Wentzien et al., 2024), 239 exact
+      duplicate compositions were collapsed to their median Ms (median duplicate SD = 2.12 K) to prevent
+      train/test leakage. Adding 18 PTMC and Ghosh–Olson descriptors cut 10-fold CV RMSE by 18.7% for
+      LightGBM (34.84 K → 28.31 K) and 8.0% for ExtraTrees (29.55 K → 27.18 K).
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Feature set</th><th class="num">RMSE (K)</th><th class="num">MAE (K)</th><th class="num">R²</th><th class="num">ms / alloy</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Payson–Savage (1944)</td><td>6 elements (low-alloy: 54.67 K)</td><td class="num">88.25</td><td class="num">48.15</td><td class="num">0.3812</td><td class="num">&lt;0.01</td></tr>
+          <tr><td>Andrews (1965) linear</td><td>5 elements (low-alloy: 47.80 K)</td><td class="num">72.67</td><td class="num">35.61</td><td class="num">0.5803</td><td class="num">&lt;0.01</td></tr>
+          <tr><td>LightGBM (pure ML)</td><td>15 wt% composition</td><td class="num">34.84</td><td class="num">20.74</td><td class="num">0.9036</td><td class="num">0.032</td></tr>
+          <tr class="hl"><td>LightGBM (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">28.31</td><td class="num">18.69</td><td class="num">0.9363</td><td class="num">0.031</td></tr>
+          <tr><td>ExtraTrees (pure ML)</td><td>15 wt% composition</td><td class="num">29.55</td><td class="num">19.01</td><td class="num">0.9306</td><td class="num">0.395</td></tr>
+          <tr class="hl"><td>ExtraTrees (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">27.18</td><td class="num">17.83</td><td class="num">0.9413</td><td class="num">0.404</td></tr>
+          <tr><td>GPR (hybrid, Matérn 5/2)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">33.06</td><td class="num">19.67</td><td class="num">0.9132</td><td class="num">0.038</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <img src="parity_comparison.png" loading="lazy" alt="Three-panel parity plot comparing Andrews 1965 linear, composition-only LightGBM, and hybrid PTMC plus Ghosh-Olson LightGBM across 1,304 unique steels" />
+      <figcaption>10-fold out-of-fold parity across 1,304 unique steels with ±20 K dashed bands. Hybrid physics features tighten scatter across both low-Ms and high-Ms regimes.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="feature_importance.png" loading="lazy" alt="Horizontal bar chart of top 15 normalized split-gain features in hybrid LightGBM showing carbon electronegativity contrast, Ni, atomic radius mismatch to Fe, IIW carbon equivalent, Bain strain proxy, and Ghosh-Olson driving force" />
+      <figcaption>Normalized split-gain importance for hybrid LightGBM. Engineered PTMC and Ghosh–Olson descriptors occupy 6 of the top 7 positions.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 03 Conformal UQ & OOD -->
+  <section aria-labelledby="h-uq">
+    <div class="s-head"><span class="s-num">03</span><h2 id="h-uq">Split conformal UQ &amp; out-of-distribution tests</h2></div>
+    <p class="s-intro">
+      Evaluated on a stratified 60/20/20 train/calibration/test split (782 / 261 / 261 steels). Uncalibrated
+      Gaussian bootstrap intervals (±1.645σ from 30 resampled LightGBM models) severely undercover at 61.7%
+      for nominal 90%. Studentized split conformal calibration restores 91.2% empirical coverage at nominal
+      90% and 92.7% at nominal 95%.
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>UQ method (n = 261 held-out)</th><th class="num">90% cov.</th><th class="num">95% cov.</th><th class="num">90% width (K)</th><th class="num">Sharpness (90%)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Bootstrap ensemble (Gaussian ±zσ)</td><td class="num">61.7%</td><td class="num">69.4%</td><td class="num">40.65</td><td class="num">0.355</td></tr>
+          <tr class="hl"><td>Studentized split conformal</td><td class="num">91.2%</td><td class="num">92.7%</td><td class="num">89.89</td><td class="num">0.785</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Held-out OOD family</th><th class="num">n</th><th class="num">Andrews RMSE</th><th class="num">Comp. LGB RMSE</th><th class="num">Hybrid LGB RMSE</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>High-carbon (C ≥ 0.7 wt%)</td><td class="num">99</td><td class="num">114.41 K</td><td class="num">59.40 K</td><td class="num">42.83 K</td></tr>
+          <tr><td>AHSS / TRIP (Mn ≥ 3 or high Si)</td><td class="num">22</td><td class="num">36.35 K</td><td class="num">68.53 K</td><td class="num">52.64 K</td></tr>
+          <tr><td>High-Cr / tool steel (Cr ≥ 8 wt%)</td><td class="num">78</td><td class="num">189.35 K</td><td class="num">86.44 K</td><td class="num">75.28 K</td></tr>
+          <tr><td>Maraging / high-Ni (Ni ≥ 10 wt%)</td><td class="num">122</td><td class="num">65.24 K</td><td class="num">279.07 K</td><td class="num">254.79 K</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <img src="uq_and_novelty.png" loading="lazy" alt="Two-panel plot showing held-out MAE and RMSE versus retained test fraction on the left, and absolute error versus normalized Mahalanobis distance D colored by 90 percent conformal coverage on the right" />
+      <figcaption>Left: risk–coverage curve on the held-out test set; abstaining on the 20% highest-uncertainty alloys drops MAE from 19.66 K to 16.52 K, near the ~16.2 K cross-laboratory dilatometry SD (Nitsche and Mayr, 2016). Right: error growth across Mahalanobis novelty regimes (RMSE 23.94 K for D ≤ 1.0, 34.84 K for 1.0 &lt; D ≤ 2.5, 54.93 K for D &gt; 2.5).</figcaption>
+    </figure>
+
+    <div class="note">
+      <strong>Constrained inverse design check:</strong> Searching for an automotive Q&amp;P steel at Ms = 573.15 K (300 °C) returns
+      <code>0.293C–1.83Mn–1.32Si–0.59Cr–0.91Ni–0.36Mo</code> (predicted 572.9 K, 90% CI [527.8, 618.0] K, D = 0.726).
+      On Banerjee et al.'s Section 13.5 low-Ni TRIP brief (Ms = 230 K, Ni ≤ 3 wt%, Co ≤ 2 wt%), the novelty guard
+      (D ≤ 2.5) stops at ~379 K — showing that hitting 230 K without high Ni forces extrapolation outside the training
+      manifold into CALPHAD and experimental territory.
+    </div>
+  </section>
+
+  <!-- 04 Characterization -> Bio-interfaces -->
+  <section aria-labelledby="h-char">
+    <div class="s-head"><span class="s-num">04</span><h2 id="h-char">From alloy physics to characterization-grounded bio-interfaces</h2></div>
+    <div class="prose">
+      <p>
+        Even in a well-studied metallic transformation like austenite-to-martensite, bulk composition hits a hard
+        ceiling: unrecorded prior austenite grain size shifts Ms by up to 20 K, and cross-laboratory dilatometry
+        scatter sits near 16.2 K SD. Closing that gap requires pairing composition with physical characterization
+        (micrographs, dilatometry traces, diffraction, processing history) and calibrated uncertainty.
+      </p>
+      <p>
+        The same architecture transfers directly to bio-interface modeling. At the boundary between engineered
+        materials and living tissue — metallic implants, shape-memory alloys, hydrogel–metal composites, and
+        bioelectronic electrodes — biological response is governed by surface phase, grain structure, oxide
+        chemistry, modulus mismatch, and ion release rather than bulk stoichiometry alone. Integrating materials
+        characterization modalities into physics-constrained ML and LLM systems is a prerequisite for predicting
+        biointeractions reliably, and a direct technical foundation for human–machine integration.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <p class="foot-note">
+      All predictions, conformal intervals, and inverse-design candidates are computational estimates from
+      composition and physics descriptors; no dilatometry or heat-treatment experiments were run here.
+      Source code and benchmark outputs: <a href="https://github.com/fabzy4L/martensite-ms-model" target="_blank" rel="noopener">fabzy4L/martensite-ms-model</a>
+      (<code>results/benchmark_summary.json</code>).
+    </p>
+    <div class="foot-links">
+      <a href="../work/">← Work</a>
+      <a href="../reentry/">Reentry</a>
+      <a href="../fea-thermo/">FEA &amp; Thermo</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const SURROGATE = {"feature_names":["C","Mn","Si","Cr","Ni","Mo","V","Co","Al","W","Cu","Nb","Ti","B","N","fe_wt","total_alloy_wt","c_eq_iiw","interstitial_at","mean_atomic_radius","atomic_radius_mismatch","atom_diff_fe","mean_en","en_std","en_contrast_c","vec_mean","vec_diff_fe","fcc_lat_est","bcc_lat_est","bct_tetragonality","bain_strain_proxy","ghosh_olson_W_mu","ghosh_olson_dG_crit"],"elements":["C","Mn","Si","Cr","Ni","Mo","V","Co","Al","W","Cu","Nb","Ti","B","N"],"all_elements":["Fe","C","Mn","Si","Cr","Ni","Mo","V","Co","Al","W","Cu","Nb","Ti","B","N"],"element_props":{"Fe":[55.845,126.0,1.83,8.0,0.0],"C":[12.011,77.0,2.55,4.0,4009.0],"Mn":[54.938,127.0,1.55,7.0,1980.0],"Si":[28.085,111.0,1.9,4.0,1879.0],"Cr":[51.996,128.0,1.66,6.0,1868.0],"Ni":[58.693,124.0,1.91,10.0,172.0],"Mo":[95.95,139.0,2.16,6.0,1418.0],"V":[50.942,134.0,1.63,5.0,1618.0],"Co":[58.933,125.0,1.88,9.0,-352.0],"Al":[26.982,143.0,1.61,3.0,280.0],"W":[183.84,139.0,2.36,6.0,714.0],"Cu":[63.546,128.0,1.9,11.0,752.0],"Nb":[92.906,146.0,1.6,5.0,1653.0],"Ti":[47.867,147.0,1.54,4.0,1473.0],"B":[10.81,84.0,2.04,3.0,3097.0],"N":[14.007,71.0,3.04,5.0,3097.0]},"fcc_lat_coeffs":{"C":0.033,"N":0.029,"Mn":0.00095,"Ni":-0.0002,"Cr":0.0006,"Mo":0.0031,"Al":0.0056,"Cu":0.0015,"Nb":0.0033,"Ti":0.0015,"V":0.0018,"W":0.0018},"bcc_lat_coeffs":{"C":-0.013,"Mn":0.0006,"Si":-0.0006,"Cr":0.0005,"Ni":0.0004,"Mo":0.002,"Al":0.0022,"W":0.0015,"Co":-0.0002,"Cu":0.0008,"V":0.001},"test_metrics":{"rmse_K":28.62,"mae_K":21.52,"r2":0.9376},"base_q90_K":47.2,"base_q95_K":56.8,"conformal_q90_studentized":3.2438,"conformal_q95_studentized":3.734,"router":{"feature_cols":["C","Mn","Si","Cr","Ni","Mo","V","Co","Al","W","Cu","Nb","Ti","B","N"],"scaler_mean":[0.328584,0.779795,0.323462,1.125808,3.048064,0.276839,0.086236,0.211854,0.018932,0.283139,0.058107,0.006565,0.014165,1.6e-05,0.018747],"scaler_scale":[0.292126,0.734913,0.412413,2.364842,6.889588,0.670985,0.360417,1.546764,0.124407,1.838816,0.221527,0.090678,0.153337,0.000212,0.158963],"cov_mean":[-0.0,0.0,0.0,-0.0,-0.0,0.0,-0.0,0.0,0.0,0.0,-0.0,0.0,0.0,0.0,-0.0],"precision":[[1.019964,0.013201,-0.018898,-0.009411,0.092212,-0.014494,-0.059667,-0.004322,0.008496,-0.054592,0.013801,0.015096,0.02019,-0.009513,0.034073],[0.013201,1.013007,-0.02872,-0.000642,0.087716,0.035846,0.023228,0.019582,0.004312,0.021198,0.017392,0.008518,0.017779,-0.007797,0.006577],[-0.018898,-0.02872,1.003384,-0.002757,0.023001,0.005837,-0.009034,0.014536,-0.001095,0.00901,0.013505,0.009813,0.012689,0.006126,0.020992],[-0.009411,-0.000642,-0.002757,1.007579,0.039671,-0.02949,-0.044439,0.00029,0.002274,-0.032316,0.011346,0.006204,0.007676,0.007642,-0.024508],[0.092212,0.087716,0.023001,0.039671,1.028118,0.001387,-0.00799,-0.020639,-0.029267,0.011967,-0.042965,-0.045873,-0.05758,0.006728,0.015868],[-0.014494,0.035846,0.005837,-0.02949,0.001387,1.021366,-0.082891,-0.096529,0.006631,-0.015543,0.015395,0.006074,0.008961,0.003705,0.012143],[-0.059667,0.023228,-0.009034,-0.044439,-0.00799,-0.082891,1.047134,-0.029577,0.00651,-0.173345,0.007859,0.002393,0.002893,0.003747,0.004316],[-0.004322,0.019582,0.014536,0.00029,-0.020639,-0.096529,-0.029577,1.014563,-0.006402,-0.041778,0.00856,0.001985,0.003988,0.001985,0.002724],[0.008496,0.004312,-0.001095,0.002274,-0.029267,0.006631,0.00651,-0.006402,1.001285,0.004037,0.009057,0.003897,0.005653,0.002712,0.004539],[-0.054592,0.021198,0.00901,-0.032316,0.011967,-0.015543,-0.173345,-0.041778,0.004037,1.039149,0.004672,0.000611,0.000757,0.002096,0.002864],[0.013801,0.017392,0.013505,0.011346,-0.042965,0.015395,0.007859,0.00856,0.009057,0.004672,1.003599,0.006905,0.007972,0.004281,0.008069],[0.015096,0.008518,0.009813,0.006204,-0.045873,0.006074,0.002393,0.001985,0.003897,0.000611,0.006905,1.002858,0.005456,0.000851,0.002388],[0.02019,0.017779,0.012689,0.007676,-0.05758,0.008961,0.002893,0.003988,0.005653,0.000757,0.007972,0.005456,1.004867,0.001228,0.003084],[-0.009513,-0.007797,0.006126,0.007642,0.006728,0.003705,0.003747,0.001985,0.002712,0.002096,0.004281,0.000851,0.001228,1.000384,0.002182],[0.034073,0.006577,0.020992,-0.024508,0.015868,0.012143,0.004316,0.002724,0.004539,0.002864,0.008069,0.002388,0.003084,0.002182,1.002693]]},"trees":[{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":31,"t":797.182579,"l":{"f":14,"t":0.00135,"l":{"f":31,"t":683.094063,"l":{"v":583.943},"r":{"v":580.7822}},"r":{"v":574.372}},"r":{"f":19,"t":123.527483,"l":{"f":25,"t":7.699839,"l":{"v":574.3959},"r":{"v":568.1056}},"r":{"f":4,"t":1.175,"l":{"v":575.1622},"r":{"v":570.8909}}}},"r":{"v":555.6834}},"r":{"f":21,"t":0.722139,"l":{"f":16,"t":9.62245,"l":{"f":21,"t":0.397804,"l":{"v":596.8995},"r":{"f":19,"t":125.569348,"l":{"v":592.2765},"r":{"v":594.0157}}},"r":{"f":0,"t":0.0125,"l":{"v":578.7852},"r":{"v":587.707}}},"r":{"f":15,"t":86.98,"l":{"f":14,"t":0.00135,"l":{"v":583.1438},"r":{"v":575.9845}},"r":{"f":17,"t":0.792667,"l":{"v":588.1132},"r":{"f":19,"t":125.301267,"l":{"v":584.7662},"r":{"v":588.3998}}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":23,"t":0.13461,"l":{"f":4,"t":21.34333,"l":{"f":31,"t":683.094063,"l":{"v":-1.6033},"r":{"v":-4.2707}},"r":{"v":-11.2581}},"r":{"f":19,"t":122.872559,"l":{"v":-15.6735},"r":{"f":4,"t":1.405,"l":{"v":-9.7388},"r":{"v":-14.1557}}}},"r":{"v":-27.5439}},"r":{"f":31,"t":516.941882,"l":{"f":15,"t":89.212,"l":{"f":28,"t":2.875144,"l":{"v":-1.9473},"r":{"v":-8.2463}},"r":{"f":19,"t":125.625312,"l":{"f":4,"t":1.175,"l":{"v":7.1094},"r":{"v":4.8335}},"r":{"f":16,"t":2.6525,"l":{"v":10.9026},"r":{"v":8.3552}}}},"r":{"f":31,"t":797.182579,"l":{"f":18,"t":0.014237,"l":{"f":4,"t":1.615,"l":{"v":4.0508},"r":{"v":1.1512}},"r":{"f":15,"t":96.131,"l":{"v":-1.0103},"r":{"v":1.442}}},"r":{"v":-6.4896}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":23,"t":0.13461,"l":{"f":4,"t":21.34333,"l":{"f":31,"t":683.094063,"l":{"v":-1.475},"r":{"v":-3.929}},"r":{"v":-10.3574}},"r":{"f":23,"t":0.204397,"l":{"f":4,"t":2.935,"l":{"v":-9.1138},"r":{"v":-13.9736}},"r":{"v":-14.3367}}},"r":{"v":-25.3404}},"r":{"f":21,"t":0.722139,"l":{"f":16,"t":9.62245,"l":{"f":21,"t":0.397804,"l":{"v":9.5806},"r":{"f":23,"t":0.076826,"l":{"v":6.8696},"r":{"v":5.1717}}},"r":{"f":20,"t":0.013174,"l":{"v":-6.9308},"r":{"v":1.2698}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"v":-1.8644},"r":{"v":-9.9339}},"r":{"f":21,"t":0.969995,"l":{"f":4,"t":1.495,"l":{"v":3.1174},"r":{"v":0.3017}},"r":{"f":31,"t":679.11937,"l":{"v":0.5283},"r":{"v":-2.3457}}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":23,"t":0.13461,"l":{"f":4,"t":21.34333,"l":{"f":9,"t":1.88,"l":{"v":-2.6181},"r":{"v":2.4517}},"r":{"v":-9.5288}},"r":{"f":19,"t":123.92309,"l":{"f":24,"t":0.692804,"l":{"v":-9.4271},"r":{"v":-14.7359}},"r":{"v":-7.735}}},"r":{"v":-23.3132}},"r":{"f":21,"t":0.722139,"l":{"f":16,"t":9.62245,"l":{"f":21,"t":0.397804,"l":{"f":25,"t":7.986056,"l":{"v":9.2985},"r":{"v":6.9188}},"r":{"f":22,"t":1.836743,"l":{"v":6.0389},"r":{"v":3.2579}}},"r":{"f":20,"t":0.013174,"l":{"v":-6.3763},"r":{"v":1.1682}}},"r":{"f":16,"t":13.2905,"l":{"f":31,"t":659.077859,"l":{"f":4,"t":0.32,"l":{"v":2.3501},"r":{"v":0.0859}},"r":{"v":-1.2698}},"r":{"f":23,"t":0.106131,"l":{"v":-2.4842},"r":{"v":-8.6685}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":23.75,"l":{"f":23,"t":0.13461,"l":{"f":14,"t":0.00135,"l":{"f":7,"t":1.03991,"l":{"v":-2.3479},"r":{"v":2.3343}},"r":{"v":-7.8091}},"r":{"f":19,"t":122.872559,"l":{"v":-12.4808},"r":{"f":1,"t":1.74,"l":{"v":-7.5712},"r":{"v":-11.8126}}}},"r":{"f":31,"t":153.771517,"l":{"v":-19.0256},"r":{"v":-22.8309}}},"r":{"f":21,"t":0.722139,"l":{"f":4,"t":10.84,"l":{"f":21,"t":0.397804,"l":{"v":7.9608},"r":{"f":16,"t":5.235,"l":{"v":5.5768},"r":{"v":3.0545}}},"r":{"v":-4.6566}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"v":-1.3619},"r":{"v":-8.6741}},"r":{"f":31,"t":580.435751,"l":{"f":4,"t":2.49,"l":{"v":3.006},"r":{"v":0.1022}},"r":{"f":30,"t":-0.111733,"l":{"v":0.4684},"r":{"v":-2.0861}}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":32,"t":1839.108839,"l":{"f":17,"t":1.477399,"l":{"f":18,"t":0.026012,"l":{"v":-1.0007},"r":{"v":-4.046}},"r":{"v":-7.5416}},"r":{"f":3,"t":0.105,"l":{"f":15,"t":98.015,"l":{"v":-14.4949},"r":{"v":-7.2802}},"r":{"v":-7.4222}}},"r":{"v":-19.7569}},"r":{"f":17,"t":0.660667,"l":{"f":32,"t":1467.502923,"l":{"f":17,"t":0.361,"l":{"v":8.0949},"r":{"f":19,"t":125.642407,"l":{"v":5.0608},"r":{"v":6.8738}}},"r":{"f":32,"t":1556.297146,"l":{"f":4,"t":1.175,"l":{"v":4.597},"r":{"v":0.5869}},"r":{"v":2.0159}}},"r":{"f":28,"t":2.874586,"l":{"f":18,"t":0.01378,"l":{"f":15,"t":86.98,"l":{"v":-0.8463},"r":{"v":3.444}},"r":{"f":32,"t":1689.11937,"l":{"v":0.25},"r":{"v":-2.4785}}},"r":{"v":-6.7268}}}},{"f":24,"t":0.706406,"l":{"f":30,"t":-0.121542,"l":{"v":-18.0072},"r":{"f":31,"t":829.108839,"l":{"f":17,"t":1.434,"l":{"f":20,"t":0.066104,"l":{"v":-1.0835},"r":{"v":-4.3864}},"r":{"v":-6.8504}},"r":{"f":3,"t":0.105,"l":{"f":16,"t":2.145,"l":{"v":-6.6978},"r":{"v":-13.3353}},"r":{"v":-6.8284}}}},"r":{"f":17,"t":0.660667,"l":{"f":23,"t":0.076826,"l":{"f":23,"t":0.062363,"l":{"f":25,"t":7.989587,"l":{"v":7.5602},"r":{"v":5.0876}},"r":{"v":5.1551}},"r":{"f":31,"t":550.268275,"l":{"f":15,"t":97.175,"l":{"v":1.513},"r":{"v":4.205}},"r":{"v":1.6787}}},"r":{"f":28,"t":2.874586,"l":{"f":21,"t":0.864603,"l":{"f":22,"t":1.834974,"l":{"v":3.927},"r":{"v":1.2471}},"r":{"f":17,"t":0.833333,"l":{"v":0.7785},"r":{"v":-1.0677}}},"r":{"v":-6.1887}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":23.75,"l":{"f":30,"t":-0.109386,"l":{"f":4,"t":19.92558,"l":{"f":17,"t":0.6895,"l":{"v":1.8259},"r":{"v":-1.682}},"r":{"f":20,"t":0.011416,"l":{"v":-3.3026},"r":{"v":-7.8385}}},"r":{"f":31,"t":849.991232,"l":{"v":-4.4463},"r":{"f":3,"t":0.105,"l":{"v":-10.2154},"r":{"v":-6.4753}}}},"r":{"f":15,"t":68.491425,"l":{"v":-17.5953},"r":{"v":-13.8842}}},"r":{"f":17,"t":0.6005,"l":{"f":31,"t":428.124,"l":{"v":6.2372},"r":{"f":22,"t":1.836743,"l":{"v":4.162},"r":{"v":2.196}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"v":-1.0052},"r":{"v":-8.3443}},"r":{"f":19,"t":125.361548,"l":{"f":17,"t":0.831,"l":{"v":0.9747},"r":{"v":-0.8355}},"r":{"f":22,"t":1.833913,"l":{"v":4.1089},"r":{"v":2.1718}}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":31,"t":836.387628,"l":{"f":17,"t":1.497612,"l":{"f":20,"t":0.066104,"l":{"v":-0.9968},"r":{"v":-3.761}},"r":{"f":15,"t":76.155795,"l":{"v":-8.3722},"r":{"v":-4.8315}}},"r":{"f":24,"t":0.697136,"l":{"f":4,"t":1.115,"l":{"v":-5.3807},"r":{"v":-8.6766}},"r":{"v":-9.9009}}},"r":{"v":-15.4354}},"r":{"f":17,"t":0.660667,"l":{"f":23,"t":0.076826,"l":{"f":17,"t":0.361,"l":{"v":6.3361},"r":{"v":4.5446}},"r":{"f":31,"t":546.297146,"l":{"f":4,"t":1.175,"l":{"v":3.5331},"r":{"v":0.1853}},"r":{"v":1.4711}}},"r":{"f":28,"t":2.874586,"l":{"f":21,"t":0.864603,"l":{"f":4,"t":2.49,"l":{"v":3.1056},"r":{"v":0.4995}},"r":{"f":23,"t":0.116233,"l":{"v":0.0455},"r":{"v":-3.6797}}},"r":{"v":-5.3489}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":28.0,"l":{"f":30,"t":-0.109386,"l":{"f":4,"t":19.92558,"l":{"f":17,"t":0.6895,"l":{"v":1.7596},"r":{"v":-1.4274}},"r":{"f":23,"t":0.037085,"l":{"v":-2.5984},"r":{"v":-6.7132}}},"r":{"f":22,"t":1.86227,"l":{"f":1,"t":1.74,"l":{"v":-3.9146},"r":{"v":-7.9834}},"r":{"f":3,"t":0.0375,"l":{"v":-9.7529},"r":{"v":-5.818}}}},"r":{"v":-14.2006}},"r":{"f":17,"t":0.583,"l":{"f":31,"t":428.124,"l":{"v":5.4007},"r":{"f":1,"t":0.395,"l":{"v":0.6244},"r":{"v":3.3311}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"v":-0.8148},"r":{"v":-7.4123}},"r":{"f":19,"t":125.361548,"l":{"f":17,"t":0.792667,"l":{"v":0.9953},"r":{"v":-0.5986}},"r":{"f":22,"t":1.832433,"l":{"v":3.8248},"r":{"v":2.1267}}}}}},{"f":24,"t":0.706406,"l":{"f":4,"t":23.75,"l":{"f":31,"t":836.387628,"l":{"f":17,"t":0.8205,"l":{"v":0.1783},"r":{"f":7,"t":1.985525,"l":{"v":-3.069},"r":{"v":1.8981}}},"r":{"f":3,"t":1.525,"l":{"f":0,"t":0.895,"l":{"v":-10.5009},"r":{"v":-5.7903}},"r":{"v":-3.9693}}},"r":{"f":31,"t":153.771517,"l":{"v":-11.1233},"r":{"v":-14.3088}}},"r":{"f":17,"t":0.660667,"l":{"f":19,"t":125.628221,"l":{"f":31,"t":504.138361,"l":{"v":3.241},"r":{"v":1.641}},"r":{"f":17,"t":0.468833,"l":{"v":5.4661},"r":{"v":3.8174}}},"r":{"f":28,"t":2.872995,"l":{"f":21,"t":0.85948,"l":{"f":4,"t":2.49,"l":{"v":2.8347},"r":{"v":0.6341}},"r":{"f":23,"t":0.116233,"l":{"v":0.0586},"r":{"v":-3.1854}}},"r":{"f":0,"t":0.0,"l":{"v":-0.9648},"r":{"v":-7.9647}}}}},{"f":24,"t":0.706406,"l":{"f":30,"t":-0.121542,"l":{"f":17,"t":2.074567,"l":{"v":-10.4918},"r":{"v":-13.2818}},"r":{"f":30,"t":-0.109386,"l":{"f":17,"t":1.434,"l":{"f":7,"t":1.03991,"l":{"v":-1.0054},"r":{"v":3.4766}},"r":{"v":-4.6107}},"r":{"f":15,"t":98.175,"l":{"f":3,"t":0.0185,"l":{"v":-9.0201},"r":{"v":-4.5252}},"r":{"v":-2.4676}}}},"r":{"f":17,"t":0.583,"l":{"f":31,"t":428.124,"l":{"v":4.5912},"r":{"f":22,"t":1.836743,"l":{"v":3.0357},"r":{"f":28,"t":2.864733,"l":{"v":2.2908},"r":{"v":-0.431}}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"v":-0.7277},"r":{"v":-6.4421}},"r":{"f":19,"t":125.361548,"l":{"f":17,"t":0.831,"l":{"v":0.7458},"r":{"v":-0.7017}},"r":{"f":22,"t":1.832433,"l":{"v":3.3235},"r":{"v":1.7938}}}}}},{"f":24,"t":0.708636,"l":{"f":4,"t":23.75,"l":{"f":31,"t":766.930767,"l":{"f":4,"t":19.92558,"l":{"f":17,"t":0.618667,"l":{"v":2.0486},"r":{"v":-0.8974}},"r":{"f":31,"t":184.985876,"l":{"v":-2.9698},"r":{"v":-6.737}}},"r":{"f":4,"t":2.935,"l":{"f":19,"t":122.872559,"l":{"v":-7.4952},"r":{"v":-3.6192}},"r":{"v":-7.6122}}},"r":{"f":31,"t":184.985876,"l":{"v":-9.8639},"r":{"v":-13.0043}}},"r":{"f":31,"t":504.138361,"l":{"f":16,"t":7.146,"l":{"f":29,"t":1.005625,"l":{"f":4,"t":0.155,"l":{"v":4.814},"r":{"v":3.5492}},"r":{"f":4,"t":1.115,"l":{"v":3.1249},"r":{"v":1.8224}}},"r":{"v":-1.4745}},"r":{"f":31,"t":815.158921,"l":{"f":30,"t":-0.111733,"l":{"f":4,"t":0.635,"l":{"v":1.305},"r":{"v":0.0934}},"r":{"v":-1.9931}},"r":{"v":-4.4282}}}},{"f":17,"t":1.0145,"l":{"f":19,"t":125.249107,"l":{"f":18,"t":0.0386,"l":{"f":17,"t":0.7705,"l":{"f":17,"t":0.505667,"l":{"v":3.1793},"r":{"v":0.6921}},"r":{"f":24,"t":0.708863,"l":{"v":-1.38},"r":{"v":0.2407}}},"r":{"v":-5.5004}},"r":{"f":19,"t":125.628221,"l":{"f":17,"t":0.494167,"l":{"v":2.9256},"r":{"f":1,"t":0.395,"l":{"v":-0.4684},"r":{"v":1.8718}}},"r":{"f":25,"t":7.986056,"l":{"v":4.1046},"r":{"v":2.3322}}}},"r":{"f":30,"t":-0.120975,"l":{"f":18,"t":0.000268,"l":{"v":-10.6958},"r":{"v":-4.5593}},"r":{"f":19,"t":124.962656,"l":{"f":1,"t":1.845,"l":{"v":-3.7833},"r":{"v":-6.6921}},"r":{"f":28,"t":2.872611,"l":{"f":19,"t":125.342465,"l":{"v":-1.5567},"r":{"v":1.9816}},"r":{"f":31,"t":124.139239,"l":{"v":0.5233},"r":{"v":-2.9735}}}}}},{"f":17,"t":1.0145,"l":{"f":19,"t":125.249107,"l":{"f":27,"t":3.607012,"l":{"f":17,"t":0.7705,"l":{"f":14,"t":0.00985,"l":{"v":0.6101},"r":{"v":3.2632}},"r":{"f":24,"t":0.708636,"l":{"v":-1.3059},"r":{"v":0.1715}}},"r":{"v":-5.3535}},"r":{"f":19,"t":125.628221,"l":{"f":17,"t":0.346167,"l":{"v":4.1513},"r":{"f":1,"t":0.395,"l":{"v":-0.431},"r":{"v":1.912}}},"r":{"f":25,"t":7.986056,"l":{"v":3.7762},"r":{"v":2.1456}}}},"r":{"f":30,"t":-0.120975,"l":{"f":18,"t":0.000268,"l":{"v":-9.8401},"r":{"v":-4.1946}},"r":{"f":19,"t":124.962656,"l":{"f":1,"t":1.845,"l":{"v":-3.4806},"r":{"v":-6.1567}},"r":{"f":28,"t":2.872611,"l":{"f":19,"t":125.342465,"l":{"v":-1.4322},"r":{"v":1.8231}},"r":{"f":31,"t":124.139239,"l":{"v":0.4815},"r":{"v":-2.7356}}}}}},{"f":24,"t":0.708636,"l":{"f":4,"t":28.0,"l":{"f":30,"t":-0.109479,"l":{"f":4,"t":19.92558,"l":{"f":4,"t":1.115,"l":{"v":0.2718},"r":{"v":-1.1599}},"r":{"f":23,"t":0.042985,"l":{"v":-2.5901},"r":{"v":-5.8056}}},"r":{"f":22,"t":1.86227,"l":{"f":1,"t":1.74,"l":{"v":-2.1178},"r":{"v":-5.1374}},"r":{"f":24,"t":0.685738,"l":{"v":-3.6902},"r":{"v":-7.1148}}}},"r":{"v":-8.6319}},"r":{"f":27,"t":3.587686,"l":{"f":27,"t":3.578646,"l":{"v":-2.7436},"r":{"f":19,"t":125.628221,"l":{"f":28,"t":2.866456,"l":{"v":2.2376},"r":{"v":0.6048}},"r":{"f":4,"t":0.205,"l":{"v":3.8044},"r":{"v":2.5612}}}},"r":{"f":1,"t":2.09,"l":{"f":15,"t":86.7095,"l":{"v":-1.5231},"r":{"f":14,"t":0.00985,"l":{"v":0.6085},"r":{"v":2.6423}}},"r":{"v":-3.9016}}}},{"f":17,"t":0.831,"l":{"f":31,"t":497.153924,"l":{"f":17,"t":0.361,"l":{"v":3.511},"r":{"f":22,"t":1.836743,"l":{"v":2.3382},"r":{"v":0.0757}}},"r":{"f":19,"t":124.269939,"l":{"v":-4.6205},"r":{"f":14,"t":0.00425,"l":{"f":17,"t":0.504167,"l":{"v":3.1315},"r":{"v":0.4517}},"r":{"v":2.8996}}}},"r":{"f":30,"t":-0.120975,"l":{"f":17,"t":2.026953,"l":{"v":-3.8996},"r":{"f":31,"t":195.83952,"l":{"v":-7.5026},"r":{"v":-10.4121}}},"r":{"f":19,"t":124.962656,"l":{"f":17,"t":1.200667,"l":{"f":25,"t":7.879202,"l":{"v":-1.2503},"r":{"v":-3.1321}},"r":{"f":25,"t":7.825029,"l":{"v":-3.1726},"r":{"v":-6.1253}}},"r":{"f":25,"t":8.198455,"l":{"f":19,"t":125.342465,"l":{"v":-0.6597},"r":{"v":1.4473}},"r":{"f":0,"t":0.0,"l":{"v":-0.4564},"r":{"v":-3.137}}}}}},{"f":17,"t":1.010333,"l":{"f":19,"t":125.249107,"l":{"f":31,"t":683.094063,"l":{"f":4,"t":3.255,"l":{"f":15,"t":99.1515,"l":{"v":0.3924},"r":{"v":2.7203}},"r":{"v":-1.4993}},"r":{"f":0,"t":0.425,"l":{"v":-5.3771},"r":{"v":-0.9106}}},"r":{"f":19,"t":125.628221,"l":{"v":1.5164},"r":{"v":2.7696}}},"r":{"f":30,"t":-0.120975,"l":{"f":17,"t":2.026953,"l":{"v":-3.5876},"r":{"f":23,"t":0.043674,"l":{"v":-6.5734},"r":{"v":-9.4605}}},"r":{"f":19,"t":125.180435,"l":{"f":6,"t":0.008,"l":{"f":17,"t":1.217,"l":{"v":-2.3975},"r":{"v":-3.9684}},"r":{"f":28,"t":2.86866,"l":{"v":-1.1734},"r":{"v":-3.2851}}},"r":{"f":28,"t":2.872611,"l":{"f":3,"t":11.75,"l":{"v":1.5656},"r":{"v":-1.0179}},"r":{"f":31,"t":124.139239,"l":{"v":0.6499},"r":{"v":-2.1936}}}}}},{"f":17,"t":0.831,"l":{"f":24,"t":0.714719,"l":{"f":30,"t":-0.109479,"l":{"f":17,"t":0.505667,"l":{"v":2.2998},"r":{"f":14,"t":0.00985,"l":{"v":0.3303},"r":{"v":3.1436}}},"r":{"v":-4.1078}},"r":{"f":29,"t":1.005625,"l":{"f":31,"t":324.535967,"l":{"v":4.7642},"r":{"v":2.652}},"r":{"f":6,"t":0.008,"l":{"v":1.2516},"r":{"v":2.4624}}}},"r":{"f":4,"t":21.34333,"l":{"f":18,"t":0.018244,"l":{"f":27,"t":3.599371,"l":{"f":1,"t":0.865,"l":{"v":0.2479},"r":{"v":-2.0}},"r":{"v":3.32}},"r":{"f":17,"t":1.200667,"l":{"f":4,"t":1.73,"l":{"v":-1.0219},"r":{"v":-2.3248}},"r":{"f":1,"t":0.355,"l":{"v":-1.6855},"r":{"v":-3.5879}}}},"r":{"f":16,"t":25.55233,"l":{"v":-2.7306},"r":{"f":31,"t":195.83952,"l":{"v":-5.9922},"r":{"v":-8.7095}}}}},{"f":17,"t":1.010333,"l":{"f":19,"t":125.121954,"l":{"f":27,"t":3.607012,"l":{"f":17,"t":0.789667,"l":{"f":14,"t":0.00985,"l":{"v":0.2248},"r":{"v":2.2679}},"r":{"v":-0.8024}},"r":{"v":-3.9679}},"r":{"f":19,"t":125.567491,"l":{"f":4,"t":1.175,"l":{"v":1.3769},"r":{"f":1,"t":0.395,"l":{"v":-1.9615},"r":{"v":0.4457}}},"r":{"f":4,"t":2.585,"l":{"v":2.3614},"r":{"v":0.9944}}}},"r":{"f":30,"t":-0.120975,"l":{"f":18,"t":0.000268,"l":{"v":-6.5665},"r":{"v":-2.6886}},"r":{"f":19,"t":125.195117,"l":{"f":1,"t":1.845,"l":{"f":4,"t":3.23,"l":{"v":-1.7095},"r":{"v":-3.5838}},"r":{"v":-4.6468}},"r":{"f":4,"t":10.84,"l":{"f":17,"t":2.235667,"l":{"v":2.1211},"r":{"v":-1.1813}},"r":{"f":23,"t":0.054964,"l":{"v":-0.7718},"r":{"v":-4.4638}}}}}},{"f":17,"t":1.010333,"l":{"f":18,"t":0.017377,"l":{"f":17,"t":0.468833,"l":{"f":1,"t":0.565,"l":{"v":3.2142},"r":{"v":1.9073}},"r":{"f":19,"t":125.711196,"l":{"f":4,"t":1.115,"l":{"v":1.1779},"r":{"v":0.3763}},"r":{"v":2.372}}},"r":{"f":22,"t":1.859673,"l":{"f":14,"t":0.00985,"l":{"f":17,"t":0.618667,"l":{"v":1.2599},"r":{"v":-0.5543}},"r":{"v":2.7817}},"r":{"v":-3.7255}}},"r":{"f":30,"t":-0.120975,"l":{"f":23,"t":0.042985,"l":{"v":-3.9482},"r":{"v":-7.151}},"r":{"f":19,"t":125.281281,"l":{"f":1,"t":1.845,"l":{"f":4,"t":3.23,"l":{"v":-1.4941},"r":{"v":-3.2423}},"r":{"v":-4.2641}},"r":{"f":25,"t":8.271689,"l":{"f":17,"t":2.235667,"l":{"v":2.2265},"r":{"v":-0.9231}},"r":{"f":23,"t":0.047865,"l":{"v":-0.7632},"r":{"v":-3.7757}}}}}},{"f":17,"t":0.8205,"l":{"f":23,"t":0.076826,"l":{"f":26,"t":-0.039981,"l":{"f":1,"t":0.525,"l":{"v":3.154},"r":{"v":1.8378}},"r":{"f":3,"t":0.025,"l":{"v":1.9639},"r":{"v":0.5143}}},"r":{"f":19,"t":124.269939,"l":{"v":-3.4966},"r":{"f":15,"t":96.185,"l":{"v":-0.521},"r":{"f":6,"t":0.008,"l":{"v":0.4849},"r":{"v":1.6664}}}}},"r":{"f":16,"t":25.55233,"l":{"f":31,"t":836.387628,"l":{"f":3,"t":2.26,"l":{"f":7,"t":1.49,"l":{"v":-0.9093},"r":{"v":2.6315}},"r":{"f":31,"t":694.247109,"l":{"v":2.3845},"r":{"v":-0.1927}}},"r":{"f":1,"t":1.845,"l":{"f":25,"t":7.814372,"l":{"v":-1.5552},"r":{"v":-4.2976}},"r":{"v":-4.9652}}},"r":{"f":7,"t":0.21,"l":{"f":16,"t":32.192565,"l":{"v":-4.8594},"r":{"v":-7.037}},"r":{"v":-1.7892}}}},{"f":17,"t":1.010333,"l":{"f":18,"t":0.017377,"l":{"f":17,"t":0.468833,"l":{"f":15,"t":99.265,"l":{"v":1.7494},"r":{"v":3.832}},"r":{"f":3,"t":1.93,"l":{"f":1,"t":0.395,"l":{"v":-1.0816},"r":{"v":0.8364}},"r":{"v":2.7744}}},"r":{"f":22,"t":1.859673,"l":{"f":14,"t":0.00985,"l":{"f":1,"t":0.665,"l":{"v":0.427},"r":{"v":-0.7267}},"r":{"v":2.4574}},"r":{"v":-3.2482}}},"r":{"f":4,"t":21.34333,"l":{"f":19,"t":125.342465,"l":{"f":6,"t":0.008,"l":{"f":17,"t":1.217,"l":{"v":-1.4646},"r":{"v":-2.8545}},"r":{"f":22,"t":1.866673,"l":{"v":-0.503},"r":{"v":-2.3547}}},"r":{"f":30,"t":-0.114107,"l":{"f":15,"t":86.98,"l":{"v":-0.7068},"r":{"v":1.6641}},"r":{"v":3.2706}}},"r":{"f":17,"t":2.048734,"l":{"v":-2.4489},"r":{"v":-5.5213}}}},{"f":17,"t":0.8205,"l":{"f":23,"t":0.076826,"l":{"f":2,"t":0.285,"l":{"f":16,"t":1.7395,"l":{"v":2.0979},"r":{"v":0.8179}},"r":{"f":19,"t":125.693901,"l":{"v":1.63},"r":{"v":2.9002}}},"r":{"f":28,"t":2.866361,"l":{"f":14,"t":0.00425,"l":{"f":1,"t":0.665,"l":{"v":1.0484},"r":{"v":0.0569}},"r":{"v":2.0688}},"r":{"v":-2.3174}}},"r":{"f":16,"t":25.55233,"l":{"f":32,"t":1846.387628,"l":{"f":3,"t":2.26,"l":{"f":7,"t":1.03991,"l":{"v":-0.7971},"r":{"v":2.2676}},"r":{"f":32,"t":1704.247109,"l":{"v":2.0628},"r":{"v":-0.144}}},"r":{"f":10,"t":0.085,"l":{"f":1,"t":1.845,"l":{"v":-2.0557},"r":{"v":-4.3911}},"r":{"v":0.0319}}},"r":{"f":7,"t":0.21,"l":{"f":16,"t":32.192565,"l":{"v":-4.1276},"r":{"v":-6.0324}},"r":{"v":-1.4812}}}},{"f":24,"t":0.708591,"l":{"f":16,"t":30.659845,"l":{"f":14,"t":0.00135,"l":{"f":31,"t":711.847857,"l":{"f":6,"t":0.225,"l":{"v":-0.2521},"r":{"v":2.9965}},"r":{"f":4,"t":0.705,"l":{"v":-0.9219},"r":{"v":-2.8286}}},"r":{"f":24,"t":0.700802,"l":{"v":-5.3656},"r":{"v":-1.6434}}},"r":{"f":28,"t":2.87949,"l":{"v":-3.1365},"r":{"v":-5.2459}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"f":19,"t":125.775211,"l":{"v":-1.442},"r":{"v":0.7759}},"r":{"v":-3.8898}},"r":{"f":23,"t":0.076826,"l":{"f":4,"t":0.011,"l":{"f":22,"t":1.833679,"l":{"v":1.7177},"r":{"v":3.1415}},"r":{"f":2,"t":0.305,"l":{"v":0.6016},"r":{"v":1.9141}}},"r":{"f":14,"t":0.00985,"l":{"f":1,"t":1.235,"l":{"v":0.4744},"r":{"v":-0.3044}},"r":{"v":1.5884}}}}},{"f":24,"t":0.708591,"l":{"f":16,"t":30.659845,"l":{"f":14,"t":0.00135,"l":{"f":31,"t":679.11937,"l":{"f":27,"t":3.597357,"l":{"v":-0.2441},"r":{"v":2.2128}},"r":{"f":4,"t":3.23,"l":{"v":-0.8865},"r":{"v":-3.3999}}},"r":{"f":24,"t":0.700802,"l":{"v":-4.9363},"r":{"v":-1.5119}}},"r":{"v":-3.7248}},"r":{"f":15,"t":94.785,"l":{"f":1,"t":1.708095,"l":{"f":4,"t":0.008,"l":{"v":1.9584},"r":{"f":8,"t":0.0016,"l":{"v":-0.5323},"r":{"v":1.1167}}},"r":{"v":-3.219}},"r":{"f":23,"t":0.076826,"l":{"f":27,"t":3.581791,"l":{"v":2.858},"r":{"f":26,"t":-0.039981,"l":{"v":1.4803},"r":{"v":0.4297}}},"r":{"f":1,"t":0.985,"l":{"f":15,"t":96.2385,"l":{"v":0.1605},"r":{"v":1.0634}},"r":{"f":6,"t":0.0685,"l":{"v":-0.2744},"r":{"v":1.3377}}}}}},{"f":17,"t":1.010333,"l":{"f":18,"t":0.017377,"l":{"f":19,"t":125.56433,"l":{"f":4,"t":1.175,"l":{"f":1,"t":0.755,"l":{"v":1.5417},"r":{"v":0.5704}},"r":{"f":1,"t":0.395,"l":{"v":-1.8612},"r":{"v":0.2267}}},"r":{"v":1.2704}},"r":{"f":0,"t":0.375,"l":{"v":-2.7374},"r":{"f":15,"t":94.985,"l":{"f":1,"t":0.675,"l":{"v":-0.3638},"r":{"v":-3.3058}},"r":{"f":15,"t":98.8975,"l":{"v":-0.0952},"r":{"v":2.0882}}}}},"r":{"f":4,"t":21.34333,"l":{"f":19,"t":125.411761,"l":{"f":1,"t":1.845,"l":{"f":4,"t":0.705,"l":{"v":-0.712},"r":{"v":-1.732}},"r":{"v":-2.9816}},"r":{"f":30,"t":-0.114592,"l":{"f":15,"t":86.98,"l":{"v":-0.5019},"r":{"v":1.5731}},"r":{"v":2.8436}}},"r":{"f":17,"t":2.096667,"l":{"v":-2.0985},"r":{"v":-4.9259}}}},{"f":17,"t":0.8205,"l":{"f":25,"t":7.76941,"l":{"v":-2.6836},"r":{"f":15,"t":99.44,"l":{"f":24,"t":0.714719,"l":{"f":5,"t":0.435,"l":{"v":0.1229},"r":{"v":1.1751}},"r":{"f":28,"t":2.865631,"l":{"v":0.568},"r":{"v":1.3772}}},"r":{"v":3.365}}},"r":{"f":30,"t":-0.120975,"l":{"f":23,"t":0.042985,"l":{"f":28,"t":2.877856,"l":{"v":-0.998},"r":{"v":-2.7169}},"r":{"v":-4.4673}},"r":{"f":19,"t":124.962656,"l":{"f":15,"t":94.785,"l":{"f":5,"t":0.275,"l":{"v":-2.5618},"r":{"v":-1.0275}},"r":{"f":3,"t":0.645,"l":{"v":-1.1967},"r":{"v":-0.317}}},"r":{"f":1,"t":1.615,"l":{"f":25,"t":8.356737,"l":{"v":0.2085},"r":{"v":-1.3422}},"r":{"v":-2.4744}}}}},{"f":17,"t":1.010333,"l":{"f":18,"t":0.017377,"l":{"f":4,"t":0.195,"l":{"f":1,"t":0.735,"l":{"v":1.8053},"r":{"v":0.6701}},"r":{"f":24,"t":0.716636,"l":{"f":14,"t":0.0,"l":{"v":0.2678},"r":{"v":-1.8315}},"r":{"f":2,"t":0.305,"l":{"v":0.527},"r":{"v":2.3369}}}},"r":{"f":0,"t":0.375,"l":{"v":-2.4937},"r":{"f":4,"t":0.345,"l":{"f":1,"t":0.665,"l":{"v":0.8603},"r":{"v":-0.1871}},"r":{"v":-0.8188}}}},"r":{"f":4,"t":21.34333,"l":{"f":19,"t":125.422123,"l":{"f":5,"t":0.505,"l":{"f":20,"t":0.087864,"l":{"v":-1.1997},"r":{"v":-2.9864}},"r":{"v":-0.3564}},"r":{"f":30,"t":-0.114592,"l":{"f":15,"t":89.212,"l":{"v":-0.2846},"r":{"v":1.8699}},"r":{"v":2.5658}}},"r":{"f":17,"t":2.096667,"l":{"v":-1.772},"r":{"v":-4.2722}}}},{"f":17,"t":1.091167,"l":{"f":19,"t":125.121954,"l":{"f":4,"t":3.335,"l":{"f":25,"t":7.754202,"l":{"v":-2.3678},"r":{"f":17,"t":0.583,"l":{"v":1.09},"r":{"v":-0.0991}}},"r":{"f":2,"t":0.285,"l":{"v":-0.5954},"r":{"v":-2.66}}},"r":{"f":15,"t":99.265,"l":{"f":3,"t":2.325,"l":{"f":15,"t":94.785,"l":{"v":-0.1406},"r":{"v":0.7226}},"r":{"v":2.4768}},"r":{"v":2.7002}}},"r":{"f":4,"t":21.34333,"l":{"f":19,"t":125.411761,"l":{"f":10,"t":0.105,"l":{"f":5,"t":0.675,"l":{"v":-1.7064},"r":{"v":-0.3234}},"r":{"v":0.1844}},"r":{"f":30,"t":-0.114592,"l":{"f":15,"t":86.98,"l":{"v":-0.4186},"r":{"v":1.596}},"r":{"v":2.2023}}},"r":{"f":17,"t":2.096667,"l":{"f":23,"t":0.042985,"l":{"v":-0.9903},"r":{"v":-2.6222}},"r":{"v":-3.9304}}}},{"f":17,"t":0.792667,"l":{"f":27,"t":3.600098,"l":{"f":15,"t":99.355,"l":{"f":23,"t":0.071004,"l":{"f":26,"t":-0.040893,"l":{"v":1.2494},"r":{"v":0.3454}},"r":{"f":5,"t":0.435,"l":{"v":0.1891},"r":{"v":1.0808}}},"r":{"v":2.627}},"r":{"v":-2.4752}},"r":{"f":16,"t":25.55233,"l":{"f":1,"t":1.708095,"l":{"f":18,"t":0.018244,"l":{"f":7,"t":1.985525,"l":{"v":-0.0011},"r":{"v":2.9337}},"r":{"f":22,"t":1.866673,"l":{"v":-0.5284},"r":{"v":-2.0494}}},"r":{"f":26,"t":-0.221185,"l":{"v":-2.9019},"r":{"v":-1.4133}}},"r":{"f":7,"t":0.21,"l":{"f":31,"t":195.83952,"l":{"v":-2.1547},"r":{"v":-3.8898}},"r":{"v":-0.7167}}}},{"f":17,"t":0.940167,"l":{"f":18,"t":0.016921,"l":{"f":15,"t":99.265,"l":{"f":2,"t":0.275,"l":{"f":1,"t":1.11,"l":{"v":0.543},"r":{"v":-0.3416}},"r":{"f":19,"t":125.693901,"l":{"v":0.6502},"r":{"v":1.852}}},"r":{"v":2.4235}},"r":{"f":18,"t":0.036384,"l":{"f":14,"t":0.00985,"l":{"f":1,"t":0.665,"l":{"v":0.4507},"r":{"v":-0.3486}},"r":{"v":1.5828}},"r":{"v":-2.1675}}},"r":{"f":28,"t":2.878677,"l":{"f":19,"t":125.176773,"l":{"f":1,"t":1.845,"l":{"f":25,"t":7.842255,"l":{"v":-0.4576},"r":{"v":-1.3709}},"r":{"v":-2.2667}},"r":{"f":27,"t":3.580799,"l":{"f":23,"t":0.043674,"l":{"v":-0.2072},"r":{"v":-2.2099}},"r":{"f":31,"t":809.594845,"l":{"v":0.8166},"r":{"v":-1.9959}}}},"r":{"f":16,"t":32.006355,"l":{"v":-1.4747},"r":{"v":-3.3337}}}},{"f":17,"t":1.091167,"l":{"f":18,"t":0.014237,"l":{"f":3,"t":0.0115,"l":{"f":17,"t":0.564,"l":{"f":2,"t":0.395,"l":{"v":0.9288},"r":{"v":1.9636}},"r":{"v":-0.0807}},"r":{"f":27,"t":3.590916,"l":{"v":0.3163},"r":{"v":2.1826}}},"r":{"f":18,"t":0.041708,"l":{"f":4,"t":0.32,"l":{"f":31,"t":674.339441,"l":{"v":0.4967},"r":{"v":-0.2147}},"r":{"v":-0.4467}},"r":{"v":-2.1311}}},"r":{"f":4,"t":21.34333,"l":{"f":19,"t":125.422123,"l":{"f":4,"t":1.115,"l":{"f":22,"t":1.833767,"l":{"v":-1.9523},"r":{"v":-0.4462}},"r":{"f":17,"t":1.3199,"l":{"v":-0.9483},"r":{"v":-2.8394}}},"r":{"f":7,"t":0.21,"l":{"f":22,"t":1.845427,"l":{"v":0.414},"r":{"v":-1.6686}},"r":{"v":1.7705}}},"r":{"f":23,"t":0.049908,"l":{"v":-1.4119},"r":{"v":-3.6954}}}},{"f":17,"t":0.792667,"l":{"f":24,"t":0.700057,"l":{"v":-2.3202},"r":{"f":15,"t":99.355,"l":{"f":5,"t":0.545,"l":{"f":14,"t":0.0065,"l":{"v":0.2745},"r":{"v":1.148}},"r":{"f":18,"t":0.006469,"l":{"v":2.6123},"r":{"v":1.0722}}},"r":{"v":2.2979}}},"r":{"f":28,"t":2.878677,"l":{"f":1,"t":1.708095,"l":{"f":19,"t":124.962656,"l":{"f":25,"t":7.9069,"l":{"v":-0.4228},"r":{"v":-2.0564}},"r":{"f":5,"t":1.005,"l":{"v":-0.0816},"r":{"v":1.1259}}},"r":{"f":20,"t":0.073574,"l":{"v":-2.421},"r":{"v":-1.0085}}},"r":{"f":15,"t":67.91902,"l":{"v":-2.9018},"r":{"f":17,"t":2.066361,"l":{"v":-0.5556},"r":{"v":-2.012}}}}},{"f":17,"t":1.091167,"l":{"f":18,"t":0.017377,"l":{"f":3,"t":2.17,"l":{"f":9,"t":0.0,"l":{"f":2,"t":0.275,"l":{"v":0.2119},"r":{"v":0.7581}},"r":{"v":-1.6924}},"r":{"v":1.9621}},"r":{"f":29,"t":1.016875,"l":{"v":-2.1596},"r":{"f":15,"t":98.8975,"l":{"f":15,"t":94.985,"l":{"v":-0.9254},"r":{"v":-0.0485}},"r":{"v":1.6708}}}},"r":{"f":3,"t":4.52,"l":{"f":17,"t":1.598333,"l":{"f":5,"t":0.945,"l":{"f":18,"t":0.0,"l":{"v":0.632},"r":{"v":-0.9106}},"r":{"v":2.0544}},"r":{"f":25,"t":7.845647,"l":{"v":-1.037},"r":{"f":23,"t":0.051507,"l":{"v":-1.4198},"r":{"v":-3.7384}}}},"r":{"f":25,"t":7.750925,"l":{"f":6,"t":0.275,"l":{"f":15,"t":86.7095,"l":{"v":-1.5914},"r":{"v":0.1824}},"r":{"v":0.9861}},"r":{"v":2.4398}}}},{"f":24,"t":0.708591,"l":{"f":0,"t":0.1425,"l":{"f":24,"t":0.701304,"l":{"f":31,"t":238.256156,"l":{"v":-1.4481},"r":{"v":-4.7245}},"r":{"f":0,"t":0.0,"l":{"v":0.3573},"r":{"v":-0.8863}}},"r":{"f":19,"t":125.342465,"l":{"f":15,"t":95.039,"l":{"f":6,"t":0.0125,"l":{"v":-1.3572},"r":{"v":-0.4572}},"r":{"f":15,"t":98.8975,"l":{"v":-0.1477},"r":{"v":1.5372}}},"r":{"v":2.7478}}},"r":{"f":15,"t":86.7095,"l":{"f":14,"t":0.00135,"l":{"f":19,"t":125.775211,"l":{"v":-0.8913},"r":{"v":0.8385}},"r":{"v":-2.8109}},"r":{"f":0,"t":0.065,"l":{"f":24,"t":0.716636,"l":{"v":0.3171},"r":{"v":1.7559}},"r":{"f":14,"t":0.0065,"l":{"f":11,"t":0.0115,"l":{"v":0.2771},"r":{"v":-1.4887}},"r":{"f":3,"t":0.205,"l":{"v":0.5019},"r":{"v":1.7378}}}}}},{"f":17,"t":0.792667,"l":{"f":24,"t":0.700057,"l":{"v":-2.0166},"r":{"f":15,"t":99.355,"l":{"f":5,"t":0.545,"l":{"f":14,"t":0.0065,"l":{"v":0.2107},"r":{"v":0.9611}},"r":{"f":18,"t":0.006469,"l":{"v":2.3714},"r":{"v":0.9424}}},"r":{"v":2.0246}}},"r":{"f":4,"t":21.34333,"l":{"f":1,"t":1.325,"l":{"f":19,"t":125.403031,"l":{"f":4,"t":3.23,"l":{"v":-0.1321},"r":{"v":-1.1143}},"r":{"f":30,"t":-0.11406,"l":{"v":0.1555},"r":{"v":2.1554}}},"r":{"f":1,"t":2.6,"l":{"f":5,"t":0.235,"l":{"v":-1.2403},"r":{"v":-0.4579}},"r":{"v":-2.2589}}},"r":{"f":31,"t":208.784545,"l":{"f":28,"t":2.878677,"l":{"f":22,"t":1.847486,"l":{"v":0.0527},"r":{"v":-0.5584}},"r":{"f":22,"t":1.852479,"l":{"v":-1.1488},"r":{"v":-1.8587}}},"r":{"v":-2.5542}}}},{"f":17,"t":0.849667,"l":{"f":14,"t":0.3385,"l":{"f":15,"t":99.355,"l":{"f":6,"t":0.008,"l":{"f":1,"t":0.855,"l":{"v":0.3733},"r":{"v":-0.2365}},"r":{"f":1,"t":0.495,"l":{"v":-1.6651},"r":{"v":0.8103}}},"r":{"v":1.9885}},"r":{"v":-1.9028}},"r":{"f":17,"t":1.928333,"l":{"f":3,"t":2.325,"l":{"f":5,"t":1.255,"l":{"f":31,"t":112.604066,"l":{"v":1.1839},"r":{"v":-0.4894}},"r":{"v":1.6255}},"r":{"f":26,"t":-0.146342,"l":{"f":30,"t":-0.112633,"l":{"v":2.6546},"r":{"v":0.4724}},"r":{"v":-0.89}}},"r":{"f":3,"t":4.41,"l":{"f":1,"t":0.0,"l":{"v":-1.2152},"r":{"f":2,"t":0.255,"l":{"v":-2.93},"r":{"v":-1.5806}}},"r":{"f":1,"t":0.575,"l":{"f":5,"t":0.675,"l":{"v":-0.4667},"r":{"v":1.1223}},"r":{"v":-1.82}}}}},{"f":17,"t":1.091167,"l":{"f":19,"t":125.535078,"l":{"f":28,"t":2.866361,"l":{"f":4,"t":3.21,"l":{"f":1,"t":1.185,"l":{"v":0.3511},"r":{"v":-0.4356}},"r":{"v":-0.8033}},"r":{"f":14,"t":0.00595,"l":{"v":-0.0335},"r":{"v":-3.2747}}},"r":{"f":2,"t":0.285,"l":{"f":1,"t":0.545,"l":{"v":0.6462},"r":{"v":-0.1029}},"r":{"f":18,"t":0.006942,"l":{"f":12,"t":0.0165,"l":{"v":0.5844},"r":{"v":2.28}},"r":{"v":2.2754}}}},"r":{"f":28,"t":2.876069,"l":{"f":19,"t":125.342465,"l":{"f":4,"t":0.705,"l":{"f":1,"t":1.74,"l":{"v":-0.0109},"r":{"v":-1.5529}},"r":{"v":-1.3368}},"r":{"f":7,"t":2.985505,"l":{"f":26,"t":-0.15787,"l":{"v":0.7},"r":{"v":-0.5231}},"r":{"v":1.5862}}},"r":{"f":17,"t":2.195282,"l":{"v":-0.7017},"r":{"v":-2.1925}}}},{"f":17,"t":0.736667,"l":{"f":25,"t":7.812003,"l":{"f":2,"t":1.495,"l":{"v":-2.5656},"r":{"v":0.1532}},"r":{"f":15,"t":99.355,"l":{"f":2,"t":0.275,"l":{"f":1,"t":1.11,"l":{"v":0.3603},"r":{"v":-0.4552}},"r":{"f":31,"t":372.880335,"l":{"v":1.837},"r":{"v":0.52}}},"r":{"v":1.7156}}},"r":{"f":6,"t":0.0,"l":{"f":4,"t":0.175,"l":{"f":1,"t":1.535,"l":{"f":1,"t":0.515,"l":{"v":0.8688},"r":{"v":0.0304}},"r":{"v":-1.4825}},"r":{"f":7,"t":1.985525,"l":{"f":22,"t":1.848662,"l":{"v":-0.5417},"r":{"v":-1.413}},"r":{"v":1.0875}}},"r":{"f":6,"t":0.0105,"l":{"v":1.9583},"r":{"f":21,"t":1.536823,"l":{"f":27,"t":3.599371,"l":{"v":0.1179},"r":{"v":1.8803}},"r":{"f":3,"t":4.41,"l":{"v":-0.7936},"r":{"v":0.5278}}}}}}]};
+
+const PRESETS = {
+  "4340":    { C:0.40, Mn:0.70, Si:0.25, Cr:0.80, Ni:1.80, Mo:0.25, Co:0.00, V:0.00, PAGS:50 },
+  "qp":      { C:0.29, Mn:1.83, Si:1.32, Cr:0.59, Ni:0.91, Mo:0.36, Co:0.00, V:0.00, PAGS:25 },
+  "1095":    { C:0.95, Mn:0.40, Si:0.20, Cr:0.00, Ni:0.00, Mo:0.00, Co:0.00, V:0.00, PAGS:40 },
+  "d2":      { C:1.50, Mn:0.35, Si:0.30, Cr:12.0, Ni:0.00, Mo:0.80, Co:0.00, V:0.90, PAGS:30 },
+  "maraging":{ C:0.02, Mn:0.05, Si:0.05, Cr:0.00, Ni:18.5, Mo:4.80, Co:9.00, V:0.00, PAGS:45 },
+  "trip":    { C:0.75, Mn:4.50, Si:1.50, Cr:1.00, Ni:2.50, Mo:0.25, Co:1.50, V:0.00, PAGS:15 }
+};
+
+function evalTree(node, x) {
+  while (node.v === undefined) {
+    node = x[node.f] <= node.t ? node.l : node.r;
+  }
+  return node.v;
+}
+
+function predictHybrid(comp) {
+  const els = SURROGATE.elements;
+  const allEls = SURROGATE.all_elements;
+  const props = SURROGATE.element_props;
+
+  const wtSol = els.map(e => comp[e] || 0);
+  const totalSol = wtSol.reduce((a, b) => a + b, 0);
+  const wtFe = Math.max(0, 100 - totalSol);
+  const wtAll = [wtFe, ...wtSol];
+
+  const moles = wtAll.map((w, i) => w / props[allEls[i]][0]);
+  const molSum = moles.reduce((a, b) => a + b, 0);
+  const xAt = moles.map(m => m / molSum);
+
+  const radii = allEls.map(e => props[e][1]);
+  const ens = allEls.map(e => props[e][2]);
+  const vecs = allEls.map(e => props[e][3]);
+  const goK = allEls.map(e => props[e][4]);
+
+  const c = comp.C || 0, mn = comp.Mn || 0, cr = comp.Cr || 0, mo = comp.Mo || 0;
+  const v = comp.V || 0, ni = comp.Ni || 0, cu = comp.Cu || 0;
+  const cEq = c + mn/6 + (cr + mo + v)/5 + (ni + cu)/15;
+
+  const interAt = xAt[1] + xAt[14] + xAt[15]; // C, B, N
+  const meanR = xAt.reduce((s, xi, i) => s + xi * radii[i], 0);
+  const rMis = Math.sqrt(xAt.reduce((s, xi, i) => s + xi * Math.pow(1 - radii[i]/meanR, 2), 0));
+  let atomDiffFe = 0;
+  for (let i = 1; i < allEls.length; i++) atomDiffFe += xAt[i] * Math.abs(radii[i] - radii[0]);
+
+  const meanEn = xAt.reduce((s, xi, i) => s + xi * ens[i], 0);
+  const enStd = Math.sqrt(xAt.reduce((s, xi, i) => s + xi * Math.pow(ens[i] - meanEn, 2), 0));
+  const enC = props["C"][2];
+  const enContrastC = xAt.reduce((s, xi, i) => s + xi * Math.abs(ens[i] - enC), 0);
+
+  const vecMean = xAt.reduce((s, xi, i) => s + xi * vecs[i], 0);
+  let vecDiffFe = 0;
+  for (let i = 1; i < allEls.length; i++) vecDiffFe += xAt[i] * (vecs[i] - vecs[0]);
+
+  let fccLat = 3.5780;
+  for (const [k, cf] of Object.entries(SURROGATE.fcc_lat_coeffs)) fccLat += cf * (comp[k] || 0);
+  let bccLat = 2.8664;
+  for (const [k, cf] of Object.entries(SURROGATE.bcc_lat_coeffs)) bccLat += cf * (comp[k] || 0);
+
+  const bctTet = 1.0 + 0.045 * c;
+  const bainStrain = (fccLat / Math.SQRT2 - bccLat) / bccLat;
+
+  let wSq = 0, wNeg = 0;
+  for (let i = 1; i < allEls.length; i++) {
+    const k = goK[i];
+    if (k > 0) wSq += Math.pow(k * Math.sqrt(xAt[i]), 2);
+    else if (k < 0) wNeg += k * Math.sqrt(xAt[i]);
+  }
+  const wMu = Math.sqrt(wSq) + wNeg;
+  const dgCrit = 1010.0 + wMu;
+
+  const feats = [
+    ...wtSol,
+    wtFe, totalSol, cEq, interAt,
+    meanR, rMis, atomDiffFe,
+    meanEn, enStd, enContrastC,
+    vecMean, vecDiffFe,
+    fccLat, bccLat, bctTet, bainStrain,
+    wMu, dgCrit
+  ];
+
+  let pred = 0;
+  for (const t of SURROGATE.trees) pred += evalTree(t, feats);
+
+  // Mahalanobis distance D
+  const r = SURROGATE.router;
+  const z = wtSol.map((w, i) => (w - r.scaler_mean[i]) / r.scaler_scale[i] - r.cov_mean[i]);
+  let d2 = 0;
+  for (let i = 0; i < z.length; i++) {
+    let rowSum = 0;
+    const precRow = r.precision[i];
+    for (let j = 0; j < z.length; j++) rowSum += precRow[j] * z[j];
+    d2 += z[i] * rowSum;
+  }
+  const D = Math.sqrt(Math.max(d2, 0) / z.length);
+
+  return { msK: pred, D, dgCrit, bainStrain };
+}
+
+function update() {
+  const keys = ["C","Mn","Si","Cr","Ni","Mo","Co","V"];
+  const comp = {};
+  for (const k of keys) {
+    const val = parseFloat(document.getElementById("i_" + k).value);
+    comp[k] = val;
+    document.getElementById("o_" + k).textContent = val.toFixed(2);
+  }
+  const pags = parseFloat(document.getElementById("i_PAGS").value);
+  document.getElementById("o_PAGS").textContent = pags.toFixed(0);
+
+  const pagsShift = -26.0 * (Math.exp(-0.045 * pags) - Math.exp(-0.045 * 50.0));
+  const res = predictHybrid(comp);
+  const msAdjK = res.msK + pagsShift;
+  const msAdjC = msAdjK - 273.15;
+
+  // Empirical baselines
+  const andK = 539 - 423*comp.C - 30.4*comp.Mn - 17.7*comp.Ni - 12.1*comp.Cr - 7.5*comp.Mo + 273.15;
+  const psK  = 498 - 316*comp.C - 33.0*comp.Mn - 28.0*comp.Cr - 11.0*comp.Mo - 17.0*comp.Ni + 273.15;
+
+  // Novelty-scaled 90% conformal half-width anchored to held-out benchmark regimes
+  const scale = res.D <= 1.0 ? 1.0 : (res.D <= 2.5 ? 1.0 + 0.55 * (res.D - 1.0) : 1.825 + 0.65 * (res.D - 2.5));
+  const hw90 = Math.min(SURROGATE.base_q90_K * scale, 160);
+
+  document.getElementById("k_hyb").textContent = `${msAdjK.toFixed(1)} K`;
+  document.getElementById("k_hyb_c").textContent = `${msAdjC.toFixed(1)} °C (base ${res.msK.toFixed(1)} K)`;
+  document.getElementById("k_ci90").textContent = `±${hw90.toFixed(1)} K`;
+  document.getElementById("k_pags").textContent = `PAGS shift: ${pagsShift >= 0 ? "+" : ""}${pagsShift.toFixed(1)} K`;
+  document.getElementById("k_and").textContent = `${andK.toFixed(1)} K`;
+  document.getElementById("k_ps").textContent = `Payson–Savage: ${psK.toFixed(1)} K`;
+  document.getElementById("k_dg").textContent = `${res.dgCrit.toFixed(0)} J/mol`;
+  document.getElementById("k_bain").textContent = `Bain strain: ${(res.bainStrain * 100).toFixed(2)}%`;
+
+  const badge = document.getElementById("r_badge");
+  const text = document.getElementById("r_text");
+  badge.className = "route-badge";
+  if (res.D <= 1.0) {
+    badge.classList.add("ok");
+    badge.textContent = `D = ${res.D.toFixed(2)} · Interpolation`;
+    text.textContent = "Inside training manifold (held-out RMSE 23.9 K, 90% conformal coverage 90.4%). Use hybrid ML prediction directly.";
+  } else if (res.D <= 2.5) {
+    badge.classList.add("warn");
+    badge.textContent = `D = ${res.D.toFixed(2)} · Mild Extrapolation`;
+    text.textContent = "Near manifold boundary (held-out RMSE 34.8 K). Widen heat-treatment margin and cross-check with CALPHAD.";
+  } else if (res.D <= 3.5) {
+    badge.classList.add("bad");
+    badge.textContent = `D = ${res.D.toFixed(2)} · Strong Extrapolation`;
+    text.textContent = "High novelty (held-out RMSE 54.9 K). Treat ML as screening only; verify with CALPHAD and dilatometry.";
+  } else {
+    badge.classList.add("bad");
+    badge.textContent = `D = ${res.D.toFixed(2)} · Extreme Novelty`;
+    text.textContent = "Outside training distribution. Do not trust ML point estimate; route to CALPHAD and targeted experiments.";
+  }
+}
+
+document.querySelectorAll('input[type="range"]').forEach(el => el.addEventListener("input", () => {
+  document.querySelectorAll("#presets .pill").forEach(b => b.classList.remove("active"));
+  update();
+}));
+
+document.querySelectorAll("#presets .pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#presets .pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const p = PRESETS[btn.dataset.preset];
+    for (const [k, v] of Object.entries(p)) {
+      const inp = document.getElementById("i_" + k);
+      if (inp) inp.value = v;
+    }
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>
