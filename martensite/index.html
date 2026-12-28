@@ -211,11 +211,11 @@
         <tbody>
           <tr><td>Payson–Savage (1944)</td><td>6 elements (low-alloy: 54.67 K)</td><td class="num">88.25</td><td class="num">48.15</td><td class="num">0.3812</td><td class="num">&lt;0.01</td></tr>
           <tr><td>Andrews (1965) linear</td><td>5 elements (low-alloy: 47.80 K)</td><td class="num">72.67</td><td class="num">35.61</td><td class="num">0.5803</td><td class="num">&lt;0.01</td></tr>
-          <tr><td>LightGBM (pure ML)</td><td>15 wt% composition</td><td class="num">34.84</td><td class="num">20.74</td><td class="num">0.9036</td><td class="num">0.032</td></tr>
-          <tr class="hl"><td>LightGBM (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">28.31</td><td class="num">18.69</td><td class="num">0.9363</td><td class="num">0.031</td></tr>
-          <tr><td>ExtraTrees (pure ML)</td><td>15 wt% composition</td><td class="num">29.55</td><td class="num">19.01</td><td class="num">0.9306</td><td class="num">0.395</td></tr>
-          <tr class="hl"><td>ExtraTrees (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">27.18</td><td class="num">17.83</td><td class="num">0.9413</td><td class="num">0.404</td></tr>
-          <tr><td>GPR (hybrid, Matérn 5/2)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">33.06</td><td class="num">19.67</td><td class="num">0.9132</td><td class="num">0.038</td></tr>
+          <tr><td>LightGBM (pure ML)</td><td>15 wt% composition</td><td class="num">34.84</td><td class="num">20.74</td><td class="num">0.9036</td><td class="num">0.034</td></tr>
+          <tr class="hl"><td>LightGBM (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">28.31</td><td class="num">18.69</td><td class="num">0.9363</td><td class="num">0.019</td></tr>
+          <tr><td>ExtraTrees (pure ML)</td><td>15 wt% composition</td><td class="num">29.55</td><td class="num">19.01</td><td class="num">0.9306</td><td class="num">0.402</td></tr>
+          <tr class="hl"><td>ExtraTrees (hybrid)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">27.18</td><td class="num">17.83</td><td class="num">0.9413</td><td class="num">0.383</td></tr>
+          <tr><td>GPR (hybrid, Matérn 5/2)</td><td>15 wt% + 18 PTMC / GO</td><td class="num">33.06</td><td class="num">19.67</td><td class="num">0.9132</td><td class="num">0.031</td></tr>
         </tbody>
       </table>
     </div>
@@ -256,16 +256,23 @@
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>Held-out OOD family</th><th class="num">n</th><th class="num">Andrews RMSE</th><th class="num">Comp. LGB RMSE</th><th class="num">Hybrid LGB RMSE</th></tr>
+          <tr><th>Held-out OOD family</th><th class="num">n</th><th class="num">Andrews RMSE</th><th class="num">Ridge RMSE</th><th class="num">Comp. LGB RMSE</th><th class="num">Hybrid LGB RMSE</th><th class="num">90% cov.</th><th class="num">Flagged D &gt; 2.5</th></tr>
         </thead>
         <tbody>
-          <tr><td>High-carbon (C ≥ 0.7 wt%)</td><td class="num">99</td><td class="num">114.41 K</td><td class="num">59.40 K</td><td class="num">42.83 K</td></tr>
-          <tr><td>AHSS / TRIP (Mn ≥ 3 or high Si)</td><td class="num">22</td><td class="num">36.35 K</td><td class="num">68.53 K</td><td class="num">52.64 K</td></tr>
-          <tr><td>High-Cr / tool steel (Cr ≥ 8 wt%)</td><td class="num">78</td><td class="num">189.35 K</td><td class="num">86.44 K</td><td class="num">75.28 K</td></tr>
-          <tr><td>Maraging / high-Ni (Ni ≥ 10 wt%)</td><td class="num">122</td><td class="num">65.24 K</td><td class="num">279.07 K</td><td class="num">254.79 K</td></tr>
+          <tr><td>High-carbon (C ≥ 0.7 wt%)</td><td class="num">99</td><td class="num">114.41 K</td><td class="num">50.65 K</td><td class="num">59.40 K</td><td class="num">42.83 K</td><td class="num">93.5%</td><td class="num">1.0%</td></tr>
+          <tr><td>AHSS / TRIP (Mn ≥ 3 or high Si)</td><td class="num">22</td><td class="num">36.35 K</td><td class="num">39.18 K</td><td class="num">68.53 K</td><td class="num">52.64 K</td><td class="num">70.0%</td><td class="num">4.5%</td></tr>
+          <tr><td>High-Cr / tool steel (Cr ≥ 8 wt%)</td><td class="num">78</td><td class="num">189.35 K</td><td class="num">131.29 K</td><td class="num">86.44 K</td><td class="num">75.28 K</td><td class="num">86.2%</td><td class="num">84.6%</td></tr>
+          <tr><td>Maraging / high-Ni (Ni ≥ 10 wt%)</td><td class="num">122</td><td class="num">65.24 K</td><td class="num">127.19 K</td><td class="num">279.07 K</td><td class="num">254.79 K</td><td class="num">10.3%</td><td class="num">95.4%</td></tr>
         </tbody>
       </table>
     </div>
+
+    <p class="s-intro">
+      The 91.2% coverage applies to alloys like those in the calibration set. With a whole family held out
+      (coverage is the mean of five train/calibration splits), nominal 90% intervals cover 10.3% of maraging
+      steels and 70.0% of AHSS/TRIP steels. The novelty router flags 95.4% of the maraging steels but only 4.5%
+      of the AHSS/TRIP steels, so a low D is not enough on its own to trust an interval.
+    </p>
 
     <figure>
       <img src="uq_and_novelty.png" loading="lazy" alt="Two-panel plot showing held-out MAE and RMSE versus retained test fraction on the left, and absolute error versus normalized Mahalanobis distance D colored by 90 percent conformal coverage on the right" />
@@ -275,15 +282,16 @@
     <div class="note">
       <strong>Constrained inverse design check:</strong> Searching for an automotive Q&amp;P steel at Ms = 573.15 K (300 °C) returns
       <code>0.293C–1.83Mn–1.32Si–0.59Cr–0.91Ni–0.36Mo</code> (predicted 572.9 K, 90% CI [527.8, 618.0] K, D = 0.726).
-      On Banerjee et al.'s Section 13.5 low-Ni TRIP brief (Ms = 230 K, Ni ≤ 3 wt%, Co ≤ 2 wt%), the novelty guard
-      (D ≤ 2.5) stops at ~379 K — showing that hitting 230 K without high Ni forces extrapolation outside the training
-      manifold into CALPHAD and experimental territory.
+      On Banerjee et al.'s Section 13.5 low-Ni TRIP brief (Ms = 230 K, Ni ≤ 3 wt%, Co ≤ 2 wt%), the
+      search does not reach the target: its best candidates predict 379–381 K. Random sampling
+      and a tree model that predicts from nearby training steels limit this search, so it is not evidence that 230 K
+      needs high Ni.
     </div>
   </section>
 
   <!-- 04 Characterization -> Bio-interfaces -->
   <section aria-labelledby="h-char">
-    <div class="s-head"><span class="s-num">04</span><h2 id="h-char">From alloy physics to characterization-grounded bio-interfaces</h2></div>
+    <div class="s-head"><span class="s-num">04</span><h2 id="h-char">Materials characterization</h2></div>
     <div class="prose">
       <p>
         Even in a well-studied metallic transformation like austenite-to-martensite, bulk composition hits a hard
@@ -292,12 +300,9 @@
         (micrographs, dilatometry traces, diffraction, processing history) and calibrated uncertainty.
       </p>
       <p>
-        The same architecture transfers directly to bio-interface modeling. At the boundary between engineered
-        materials and living tissue — metallic implants, shape-memory alloys, hydrogel–metal composites, and
-        bioelectronic electrodes — biological response is governed by surface phase, grain structure, oxide
-        chemistry, modulus mismatch, and ion release rather than bulk stoichiometry alone. Integrating materials
-        characterization modalities into physics-constrained ML and LLM systems is a prerequisite for predicting
-        biointeractions reliably, and a direct technical foundation for human–machine integration.
+        The physical descriptors here are specific to iron alloys. The calibration and novelty checks are not, and
+        could be applied to other transformation-temperature problems, such as shape-memory alloys used in implants
+        and aerospace actuators, given suitable data. That has not been tested here.
       </p>
     </div>
   </section>
