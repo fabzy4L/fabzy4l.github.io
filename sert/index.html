@@ -74,7 +74,7 @@
   <div class="sub">SERT S438T · escitalopram · AutoDock Vina 1.2.5</div>
 
   <p class="lede">
-    The S438T substitution in the serotonin transporter weakens escitalopram binding about
+    The S438T substitution in the serotonin transporter weakens escitalopram potency about
     320-fold in the lab. This project asks how much of that a docking model can see from
     structure alone. Across five seeds and two receptor models, it predicts the right direction;
     the size of the effect is the question molecular dynamics is set up to answer.
@@ -187,9 +187,10 @@
   <section>
     <div class="s-head"><span class="s-num">04</span><h2>Next: molecular dynamics</h2></div>
     <p>
-      The experimental 320-fold <em>K</em><sub>i</sub> increase (Andersen <em>et al.</em>, 2009)
-      corresponds to roughly <strong>+3.4 kcal/mol</strong>. Docking returns +0.27. The direction
-      is right and the magnitude is off by about thirteen times.
+      The experimental 320-fold <em>K</em><sub>i</sub> increase (Andersen <em>et al.</em>, 2009,
+      measured on inhibition of [<sup>3</sup>H]5-HT uptake) corresponds to
+      <strong>+3.42 kcal/mol</strong> at 25 °C, or +3.56 at 37 °C. Docking returns +0.27. The
+      direction is right and the magnitude is off by about thirteen times.
     </p>
     <p>
       That gap is what the method predicts for a mutation like this one. Rigid docking scores
@@ -199,9 +200,12 @@
       pipeline for wild-type and S438T is staged in the repository; the magnitude waits on that run.
     </p>
     <div class="note">
-      Vina's scoring function carries roughly ±0.5 kcal/mol of uncertainty, larger than the
-      0.269 here. Five seeds show the ranking is reproducible within the method; the
-      physical size of the difference is for MD to settle.
+      Two different uncertainties are in play, and only the smaller one is measured here. Trott
+      and Olson report a standard error of 2.85 kcal/mol against experimental affinities on their
+      PDBbind-derived set, and 2.75 on 116 held-out complexes; that is the scoring function's
+      error, an order of magnitude above the 0.269 in question. The seed-to-seed spread, 0.013 to
+      0.015, is the only thing five seeds can speak to. The ranking is reproducible within the
+      method; the physical size of the difference is for MD to settle.
     </div>
   </section>
 

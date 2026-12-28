@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Psilocin · 5-HT2A</title>
-<meta name="description" content="Comparative docking of psilocin, psilocybin and related tryptamines against 5-HT2A: a validated protocol, six ligands, and the solvent question it points to. Fabian Alvarez-Primo, PhD." />
+<meta name="description" content="Comparative docking of tryptamines against 5-HT2A: a validated protocol, a superseded ligand set, and the solvent question it points to. Fabian Alvarez-Primo, PhD." />
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
 <style>
@@ -58,10 +58,25 @@
 
   <p class="lede">
     Psilocybin is a prodrug. The body strips its phosphate group to give psilocin, and psilocin is
-    what reaches the receptor. Docked against 5-HT2A in a validated protocol, psilocybin scores
-    0.9 kcal/mol ahead, reproducibly. That reversal of the pharmacology points at what a docking
-    score leaves out, and sets up the next experiment: the same pair in explicit water.
+    what reaches the receptor. Docked against 5-HT2A in a validated protocol, the phosphate ester
+    scores 0.9 kcal/mol ahead of the free phenol, reproducibly. That reversal of the pharmacology
+    points at what a docking score leaves out, and sets up the next experiment: the same pair in
+    explicit water.
   </p>
+
+  <div class="note">
+    <strong>Ligand set superseded, 24 December 2026.</strong> The SMILES used for psilocin and
+    psilocybin in the screen below were the 5-substituted isomers, bufotenine and bufotenine
+    O-phosphate, with a ring string identical to this set's own serotonin entry; psilocin and
+    psilocybin are 4-substituted. The entry labelled LSD was a propionamide with the amide
+    reversed and two carbons missing, so it was neither LSD nor the 7LD crystal ligand the redock
+    gate used. Every score labelled psilocin, psilocybin or LSD therefore names a different
+    compound from the one it claims. DMT, 5-MeO-DMT and serotonin are unaffected, and so is the
+    protocol check in section 01, which used the real crystal ligand. The phosphate question also
+    still has an answer, because bufotenine and bufotenine O-phosphate differ by exactly the same
+    phosphate ester: it is a measurement on the 5-substituted pair. <code>ligands.smi</code> is
+    corrected as of that date; nothing has been re-docked.
+  </div>
 
   <section>
     <div class="s-head"><span class="s-num">01</span><h2>Validate the protocol before trusting it</h2></div>
@@ -85,9 +100,10 @@
   <section>
     <div class="s-head"><span class="s-num">02</span><h2>Six ligands, two receptor models, five seeds</h2></div>
     <p>
-      Psilocin, psilocybin, serotonin, DMT, 5-MeO-DMT and LSD, each docked five times in a rigid
-      receptor and again with flexible binding-site side chains. Points are means, bars are the
-      seed-to-seed spread.
+      Six entries labelled psilocin, psilocybin, serotonin, DMT, 5-MeO-DMT and LSD, each docked
+      five times in a rigid receptor and again with flexible binding-site side chains. Points are
+      means, bars are the seed-to-seed spread. Three of the six labels name a compound other than
+      the one docked, marked * here and in the table below.
     </p>
     <div class="scroller"><svg viewBox="0 0 760 460" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Predicted binding affinity of six ligands against 5-HT2A, rigid and flexible receptor models, five seeds each">
 <line x1="169.6" y1="40" x2="169.6" y2="408" stroke="rgba(200,196,188,0.07)"/>
@@ -111,14 +127,14 @@
 <text x="144" y="26" class="ax">RIGID</text>
 <circle cx="218" cy="22" r="4.5" fill="#e8520a" fill-opacity="0.25" stroke="#e8520a" stroke-width="1.2"/>
 <text x="230" y="26" class="ax">FLEXIBLE SIDE CHAINS</text>
-<text x="118" y="76" text-anchor="end" class="lig">LSD</text>
+<text x="118" y="76" text-anchor="end" class="lig">LSD *</text>
 <line x1="159.6" y1="62" x2="166.0" y2="62" stroke="#c8c4bc" stroke-width="1" opacity="0.55"/>
 <circle cx="162.8" cy="62" r="5" fill="#c8c4bc" fill-opacity="0.25" stroke="#c8c4bc" stroke-width="1.3"><title>LSD — -10.045 ± 0.021 kcal/mol, 5 seeds</title></circle>
 <text x="175.8" y="66" class="val" fill="#c8c4bc">-10.05</text>
 <line x1="153.1" y1="80" x2="165.0" y2="80" stroke="#e8520a" stroke-width="1" opacity="0.55"/>
 <circle cx="159.0" cy="80" r="5" fill="#e8520a" fill-opacity="0.25" stroke="#e8520a" stroke-width="1.3"><title>LSD — -10.070 ± 0.039 kcal/mol, 5 seeds</title></circle>
 <text x="172.0" y="84" class="val" fill="#e8520a">-10.07</text>
-<text x="118" y="134" text-anchor="end" class="lig focus">PSILOCYBIN</text>
+<text x="118" y="134" text-anchor="end" class="lig focus">PSILOCYBIN *</text>
 <line x1="489.7" y1="120" x2="499.6" y2="120" stroke="#c8c4bc" stroke-width="1" opacity="0.55"/>
 <circle cx="494.6" cy="120" r="5" fill="#c8c4bc" fill-opacity="0.25" stroke="#c8c4bc" stroke-width="1.3"><title>psilocybin — -7.837 ± 0.033 kcal/mol, 5 seeds</title></circle>
 <text x="507.6" y="124" class="val" fill="#c8c4bc">-7.84</text>
@@ -139,7 +155,7 @@
 <line x1="653.5" y1="254" x2="680.9" y2="254" stroke="#e8520a" stroke-width="1" opacity="0.55"/>
 <circle cx="667.2" cy="254" r="5" fill="#e8520a" fill-opacity="0.25" stroke="#e8520a" stroke-width="1.3"><title>5-MeO-DMT — -6.688 ± 0.091 kcal/mol, 5 seeds</title></circle>
 <text x="680.2" y="258" class="val" fill="#e8520a">-6.69</text>
-<text x="118" y="308" text-anchor="end" class="lig focus">PSILOCIN</text>
+<text x="118" y="308" text-anchor="end" class="lig focus">PSILOCIN *</text>
 <line x1="626.6" y1="294" x2="633.0" y2="294" stroke="#c8c4bc" stroke-width="1" opacity="0.55"/>
 <circle cx="629.8" cy="294" r="5" fill="#c8c4bc" fill-opacity="0.25" stroke="#c8c4bc" stroke-width="1.3"><title>psilocin — -6.937 ± 0.021 kcal/mol, 5 seeds</title></circle>
 <text x="642.8" y="298" class="val" fill="#c8c4bc">-6.94</text>
@@ -160,19 +176,22 @@
 </svg></div>
     <p class="cap">Seeds 42 · 123 · 456 · 789 · 1001 · exhaustiveness 16 · hover a point for its value</p>
     <p>
-      LSD sits more than two kcal/mol clear of everything else, which is what a high-affinity
-      ergoline should do and another sign the setup behaves. Serotonin, the native agonist, lands
-      mid-pack, below psilocybin and above psilocin.
+      Serotonin, the native agonist, lands mid-pack, below the phosphate ester and above the free
+      phenol. The entry labelled LSD sits more than two kcal/mol clear of the rest, but that row is
+      one of the three superseded ligands and is not read as corroboration here; the protocol check
+      in section 01 rests on the crystal ligand instead.
     </p>
   </section>
 
   <section>
     <div class="s-head"><span class="s-num">03</span><h2>Prodrug against active drug</h2></div>
     <p>
-      Psilocybin outscores psilocin by <strong>0.900 kcal/mol</strong> in the rigid model and
-      0.881 in the flexible one, against a combined seed-to-seed spread of about 0.175. That is
-      roughly five times the noise, in both models, so it is a stable property of the scoring
-      rather than a sampling artifact.
+      The phosphate ester outscores the free phenol by <strong>0.900 kcal/mol</strong> in the
+      rigid model and 0.881 in the flexible one, against a combined seed-to-seed spread of about
+      0.175. That is roughly five times the noise, in both models, so it is a stable property of
+      the scoring rather than a sampling artifact. The pair measured was bufotenine O-phosphate
+      against bufotenine, not psilocybin against psilocin; the two pairs differ by the same
+      phosphate ester, so the result is about the phosphate group rather than about either pair.
     </p>
     <figure class="fig">
       <img src="psi_pair.jpg" width="1000" height="1000" loading="lazy"
@@ -183,19 +202,20 @@
       <table>
         <thead><tr><th>Ligand</th><th>Rigid</th><th>Flexible</th></tr></thead>
         <tbody>
-          <tr><td>LSD</td><td>−10.045 ± 0.021</td><td>−10.070 ± 0.039</td></tr>
-          <tr><td>Psilocybin</td><td class="hi">−7.837 ± 0.033</td><td class="hi">−7.706 ± 0.121</td></tr>
+          <tr><td>LSD entry *</td><td>−10.045 ± 0.021</td><td>−10.070 ± 0.039</td></tr>
+          <tr><td>Psilocybin entry *</td><td class="hi">−7.837 ± 0.033</td><td class="hi">−7.706 ± 0.121</td></tr>
           <tr><td>Serotonin</td><td>−7.083 ± 0.019</td><td>−7.072 ± 0.061</td></tr>
           <tr><td>5-MeO-DMT</td><td>−6.982 ± 0.018</td><td>−6.688 ± 0.091</td></tr>
-          <tr><td>Psilocin</td><td class="hi">−6.937 ± 0.021</td><td class="hi">−6.825 ± 0.126</td></tr>
+          <tr><td>Psilocin entry *</td><td class="hi">−6.937 ± 0.021</td><td class="hi">−6.825 ± 0.126</td></tr>
           <tr><td>DMT</td><td>−6.872 ± 0.054</td><td>−6.657 ± 0.191</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="cap">kcal/mol, mean ± SD across five seeds</p>
+    <p class="cap">kcal/mol, mean ± SD across five seeds · * superseded SMILES: docked as a
+      reversed propionamide, bufotenine O-phosphate and bufotenine respectively, and awaiting a re-run</p>
     <p>
       Running it with flexible side chains was meant to test one explanation — that a rigid
-      receptor was being overly generous to psilocybin's bulky phosphate group. Flexibility did
+      receptor was being overly generous to the bulky phosphate group. Flexibility did
       not close the gap, which rules that explanation out.
     </p>
     <p>
@@ -209,14 +229,14 @@
   <section>
     <div class="s-head"><span class="s-num">04</span><h2>Scope</h2></div>
     <p>
-      Psilocin and 5-MeO-DMT swap places between the two models. The gap is 0.137 kcal/mol,
-      comfortably inside the spread, so that ordering is not reported as a finding.
+      The psilocin entry and 5-MeO-DMT swap places between the two models. The gap is 0.137
+      kcal/mol, comfortably inside the spread, so that ordering is not reported as a finding.
     </p>
     <p>
       Nothing here measures binding. These are predicted affinities for a static pose from one
       scoring function, in a protocol validated against exactly one known structure. The useful
       output is a specific, falsifiable question for the next phase: does explicit solvent reverse
-      the psilocybin–psilocin ordering?
+      the phosphate-ester ordering, and does it survive once the 4-substituted pair is docked?
     </p>
   </section>
 
@@ -227,6 +247,13 @@
       pose in the results file instead of the first. With the parser fixed and no re-docking,
       the same file gives 0.780 Å. The fix also applies to the SERT project, whose redock check
       passes at 1.515 Å.
+    </p>
+    <p>
+      On 24 December 2026 an audit of <code>data/ligands/ligands.smi</code> found three of the six
+      screening ligands were the wrong molecules, as set out at the top of this page. The file is
+      corrected; the screen has not been re-run, because Vina, OpenBabel, RDKit and meeko are not
+      installed on the machine the project runs on. The reports in the repository carry the same
+      dated banner.
     </p>
   </section>
 
