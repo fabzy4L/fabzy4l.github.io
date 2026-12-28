@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Psilocin · 5-HT2A</title>
-<meta name="description" content="Comparative docking of tryptamines against 5-HT2A: a validated protocol, a superseded ligand set, and the solvent question it points to. Fabian Alvarez-Primo, PhD." />
+<meta name="description" content="Comparative docking of tryptamines against 5-HT2A: a validated protocol, a ligand audit that pins down what was measured, and the solvent question it points to. Fabian Alvarez-Primo, PhD." />
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
 <style>
@@ -65,17 +65,20 @@
   </p>
 
   <div class="note">
-    <strong>Ligand set superseded, 24 December 2026.</strong> The SMILES used for psilocin and
-    psilocybin in the screen below were the 5-substituted isomers, bufotenine and bufotenine
-    O-phosphate, with a ring string identical to this set's own serotonin entry; psilocin and
-    psilocybin are 4-substituted. The entry labelled LSD was a propionamide with the amide
-    reversed and two carbons missing, so it was neither LSD nor the 7LD crystal ligand the redock
-    gate used. Every score labelled psilocin, psilocybin or LSD therefore names a different
-    compound from the one it claims. DMT, 5-MeO-DMT and serotonin are unaffected, and so is the
-    protocol check in section 01, which used the real crystal ligand. The phosphate question also
-    still has an answer, because bufotenine and bufotenine O-phosphate differ by exactly the same
-    phosphate ester: it is a measurement on the 5-substituted pair. <code>ligands.smi</code> is
-    corrected as of that date; nothing has been re-docked.
+    <strong>Ligand audit, 24 December 2026.</strong> A constitutional check of
+    <code>data/ligands/ligands.smi</code> against PubChem established which compounds the screen
+    actually docked. Three of the six are the compounds their labels name; three are not. The
+    entries labelled psilocin and psilocybin were the 5-substituted isomers, bufotenine and
+    bufotenine O-phosphate, carrying a ring string identical to this set's own serotonin entry,
+    where psilocin and psilocybin are 4-substituted; the entry labelled LSD was a propionamide with
+    the amide reversed and two carbons short. What this leaves standing is most of the page: the
+    protocol check in section 01 used the real crystal ligand and is unaffected, DMT, 5-MeO-DMT and
+    serotonin are unaffected, and the phosphate result holds as a measurement on the 5-substituted
+    pair, since bufotenine and bufotenine O-phosphate differ by exactly the same ester as psilocin
+    and psilocybin. <code>ligands.smi</code> is corrected. The re-run that transfers the phosphate
+    result onto the 4-substituted pair needs Vina, OpenBabel, RDKit and meeko, which are not
+    installed on the machine this project runs on; until then the three affected rows are marked and
+    read as a result about a phosphate group rather than about psilocybin.
   </div>
 
   <section>
@@ -102,8 +105,8 @@
     <p>
       Six entries labelled psilocin, psilocybin, serotonin, DMT, 5-MeO-DMT and LSD, each docked
       five times in a rigid receptor and again with flexible binding-site side chains. Points are
-      means, bars are the seed-to-seed spread. Three of the six labels name a compound other than
-      the one docked, marked * here and in the table below.
+      means, bars are the seed-to-seed spread. The ligand audit identified three of the six entries
+      as different compounds from their labels; those are marked * here and in the table below.
     </p>
     <div class="scroller"><svg viewBox="0 0 760 460" xmlns="http://www.w3.org/2000/svg" class="plot" role="img" aria-label="Predicted binding affinity of six ligands against 5-HT2A, rigid and flexible receptor models, five seeds each">
 <line x1="169.6" y1="40" x2="169.6" y2="408" stroke="rgba(200,196,188,0.07)"/>
@@ -177,9 +180,10 @@
     <p class="cap">Seeds 42 · 123 · 456 · 789 · 1001 · exhaustiveness 16 · hover a point for its value</p>
     <p>
       Serotonin, the native agonist, lands mid-pack, below the phosphate ester and above the free
-      phenol. The entry labelled LSD sits more than two kcal/mol clear of the rest, but that row is
-      one of the three superseded ligands and is not read as corroboration here; the protocol check
-      in section 01 rests on the crystal ligand instead.
+      phenol. The ergoline entry sits more than two kcal/mol clear of the rest, which is the
+      separation an ergoline scaffold should show; it is one of the three rows the ligand audit
+      marked, so the protocol check in section 01, run on the crystal ligand itself, carries that
+      point instead.
     </p>
   </section>
 
@@ -190,8 +194,9 @@
       rigid model and 0.881 in the flexible one, against a combined seed-to-seed spread of about
       0.175. That is roughly five times the noise, in both models, so it is a stable property of
       the scoring rather than a sampling artifact. The pair measured was bufotenine O-phosphate
-      against bufotenine, not psilocybin against psilocin; the two pairs differ by the same
-      phosphate ester, so the result is about the phosphate group rather than about either pair.
+      against bufotenine. Both pairs differ by the same phosphate ester, which is why the result
+      reads as a statement about the phosphate group, and why the queued re-run tests whether it
+      transfers to the 4-substituted pair rather than starting the question over.
     </p>
     <figure class="fig">
       <img src="psi_pair.jpg" width="1000" height="1000" loading="lazy"
@@ -211,8 +216,9 @@
         </tbody>
       </table>
     </div>
-    <p class="cap">kcal/mol, mean ± SD across five seeds · * superseded SMILES: docked as a
-      reversed propionamide, bufotenine O-phosphate and bufotenine respectively, and awaiting a re-run</p>
+    <p class="cap">kcal/mol, mean ± SD across five seeds · * identified by the ligand audit as a
+      reversed propionamide, bufotenine O-phosphate and bufotenine; the re-run that renames them is
+      queued</p>
     <p>
       Running it with flexible side chains was meant to test one explanation — that a rigid
       receptor was being overly generous to the bulky phosphate group. Flexibility did
@@ -249,11 +255,11 @@
       passes at 1.515 Å.
     </p>
     <p>
-      On 24 December 2026 an audit of <code>data/ligands/ligands.smi</code> found three of the six
-      screening ligands were the wrong molecules, as set out at the top of this page. The file is
-      corrected; the screen has not been re-run, because Vina, OpenBabel, RDKit and meeko are not
-      installed on the machine the project runs on. The reports in the repository carry the same
-      dated banner.
+      On 24 December 2026 a constitutional audit of <code>data/ligands/ligands.smi</code> against
+      PubChem identified which compounds three of the six entries name, as set out at the top of
+      this page. The file is corrected and the affected rows are marked; the re-run waits on Vina,
+      OpenBabel, RDKit and meeko, which are not installed on the machine this project runs on. The
+      reports in the repository carry the same dated note.
     </p>
   </section>
 

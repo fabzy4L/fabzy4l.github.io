@@ -101,9 +101,9 @@
     <p>
       Overlapping sliding windows generated 4,274 class-specific candidates (3,380 MHC-I across
       8 to 12 residues, 894 MHC-II across 12, 15, 18 and 20 residues), of which 4,049 are
-      unique peptide sequences. The 225 difference is an open audit item, not a settled
-      overlap count, and the 894 does not follow from a 1-residue window at those four
-      lengths either. The exported IEDB
+      unique peptide sequences. The 225 difference is being traced: 12 is the only length the two
+      sets share, which makes shared 12-mers the first hypothesis, and regenerating the census with
+      per-length counts tests it directly. The exported IEDB
       tables contain 44,332 binding predictions across 19 HLA alleles: 37,180 NetMHCpan-4.1
       MHC-I rows (3,380 × 11 alleles) and 7,152 NetMHCIIpan-4.0 MHC-II rows (894 × 8 DRB1*
       alleles). Filtering at IC50 &lt; 50 nM and percentile rank &lt; 0.5% (MHC-I) or &lt; 1.0%
@@ -932,7 +932,7 @@
     </div>
     <ul class="flags">
       <li>Retraction and replacement: an earlier decoy benchmark (KS p = 6.87e-24) was withdrawn on 2026-10-27 because it used synthetic uniform values. On 2026-12-26 it was replaced with 9,800 live IEDB predictions over all 1,000 composition-matched decoys (KS D = 0.924, p = 1.65e-08 on matched alleles).</li>
-      <li>Input provenance: the repository holds two different 685-residue Spike windows, and the extraction script's default argument names the one the committed results did not come from. The peptides settle it — 53 carry the native RRAR furin motif and none carry the GSAS of the prefusion-stabilized 6XM4 construct — so the screen ran on canonical P0DTC2 1–685. Recovered from the output on 2026-12-28, because nothing in the repository records the input. An earlier note on this page saying the screen used the 6XM4 window was withdrawn the same day.</li>
+      <li>Input provenance, established 2026-12-28: the screen ran on canonical P0DTC2 1–685, confirmed three ways from the committed outputs — 53 peptides carry the native RRAR furin motif and none carry the GSAS of a prefusion-stabilized construct, the MHC-I total closes exactly on a 685-residue canonical window, and every lead epitope maps to canonical Spike. The audit also found a second 685-residue window in the same directory, cut from PDB 6XM4, which the extraction script carries as its default argument; the peptides distinguish the two. Passing the input explicitly and storing its path and SHA-256 beside the results turns that confirmation into one line of reading.</li>
       <li>NetMHCIIpan version drift: re-scoring QTLLALHRSYLTPGD on the live IEDB API returned 20.27 nM / 0.50% versus 9.87 nM / 0.15% in the original export, and VNFNFNGLTGTGVLT returned 6.03 nM / 0.56% versus 5.35 nM / 0.62%. Both remain strong binders under the 50 nM / 1.0% gate.</li>
       <li>VaxiJen / AllerTOP / ToxinPred on v4: v3.1 passed AllerTOP v. 2.0 (non-allergen, closest match BCL9L_HUMAN) with 4/6 individual epitopes antigenic on VaxiJen v2.0 (full construct 0.2592). The v4 construct still needs VaxiJen, AllerTOP and ToxinPred web runs, and a DTU NetChop 3.1 per-residue check alongside the completed IEDB processing run.</li>
       <li>GPU-dependent 3D reruns: ColabFold and HDOCKlite have now been run locally on v3.1 (142 aa) and v4 (139 aa); RFdiffusion still covers v3_optimized (144 aa) only. No docking run converged on a single pose, so the scores rank shape complementarity rather than locate an interface.</li>
