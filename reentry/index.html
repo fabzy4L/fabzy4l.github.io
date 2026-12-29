@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Belly-First Reentry &amp; TPS · Fabian Alvarez-Primo</title>
-  <meta name="description" content="Interactive 1D silica tile / 304L stainless steel thermal and Scheil carbide-sensitization explorer paired with 3-DOF trajectory and SU2 NEMO CFD setup." />
+  <meta name="description" content="Interactive 1D silica tile / 304L stainless steel thermal and Scheil carbide-sensitization explorer paired with 3-DOF trajectory and first-order SU2 NEMO CFD on three grids." />
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
   <style>
@@ -206,17 +206,21 @@
   </section>
 
   <section aria-labelledby="h-aero">
-    <div class="s-head"><span class="s-num">02</span><h2 id="h-aero">Three-tier aerothermodynamics &amp; CFD setup</h2></div>
-    <p class="s-intro">Each tier is verified against the one below before moving up: swept-cylinder correlations (Fay-Riddell / Sutton-Graves), 3-DOF entry dynamics, and a 2D gmsh stadium mesh configured for SU2 NEMO thermochemical non-equilibrium CFD.</p>
+    <div class="s-head"><span class="s-num">02</span><h2 id="h-aero">Three-tier aerothermodynamics &amp; CFD</h2></div>
+    <p class="s-intro">Each tier is compared with the one below: swept-cylinder correlations (Fay-Riddell / Sutton-Graves), 3-DOF entry dynamics, and SU2 NEMO thermochemical non-equilibrium CFD (5-species air, two temperatures) on the 2D hull cross-section.</p>
 
     <div class="fig-grid">
       <figure>
         <img src="surrogate_field.jpg" alt="2D crossflow surrogate temperature and Mach field at 65 degrees angle of attack" loading="lazy" />
-        <figcaption><strong>Surrogate bow-shock field (α = 65°):</strong> calibrated standoff 1.23 m sits at the upper edge of the Billig real-gas band (0.88–1.23 m; perfect-gas value 1.76 m).</figcaption>
+        <figcaption><strong>Surrogate bow-shock field (α = 65°):</strong> an analytic model, not CFD. The standoff 1.23 m sits at the upper edge of the Billig real-gas band (0.88–1.23 m; perfect-gas value 1.76 m).</figcaption>
       </figure>
       <figure>
         <img src="trajectory_bank_sweep.jpg" alt="3-DOF trajectory altitude, stagnation heat flux, and deceleration across 0, 30, and 60 degree bank angles" loading="lazy" />
         <figcaption><strong>3-DOF bank sweep (0°, 30°, 60°):</strong> banking to 60° trims downrange from 3,111 km to 2,603 km and shortens duration from 679 s to 547 s, raising peak g from 3.0 g to 4.3 g.</figcaption>
+      </figure>
+      <figure style="grid-column: 1 / -1;">
+        <img src="cfd_cross_section.png" alt="SU2 NEMO first-order results on three grids: pressure along the stagnation line and wall heat flux against angle from the stagnation point" loading="lazy" />
+        <figcaption><strong>First-order SU2 NEMO, hull cross-section at crossflow Mach 20.1:</strong> pressure on the stagnation line (left, grey band is the 0.88–1.23 m standoff estimate) and wall heat flux (right). Standoff is 0.814, 0.758 and 0.715 m on the coarse, medium and fine grids, so it is not grid-converged. Non-catalytic wall at 1,500 K.</figcaption>
       </figure>
     </div>
 
@@ -229,8 +233,11 @@
           <tr><td>Peak stagnation flux (bank 0°)</td><td>0.227 MW/m² at 63.5 km</td><td>Mach 22.2 (crossflow Mach 20.1), V = 6.86 km/s</td></tr>
           <tr><td>Radiative equilibrium T<sub>wall</sub></td><td>1,474 K (bank 0°) / 1,517 K (bank 60°)</td><td>ε = 0.85; hot-wall 4 cm tile surface peaks 34 K lower</td></tr>
           <tr><td>SU2 2D cross-section target q<sub>w</sub></td><td>0.196 MW/m² (86.3% of swept 3D)</td><td>2D normal-velocity check before running full 3D</td></tr>
-          <tr><td>Boundary-layer first cell</td><td>3.0 µm (wall cell Re = 0.79)</td><td>Below Re<sub>cell</sub> = 1 criterion (3.8 µm); 31 unit tests pass</td></tr>
-          <tr><td>SU2 NEMO CFD status</td><td>Meshed &amp; configured, not yet run</td><td>AUSMPLUSM 2-stage configs (s1/s2) ready for SU2 v8 + MPI</td></tr>
+          <tr><td>Boundary-layer first cell</td><td>3.0 µm (wall cell Re = 0.79)</td><td>Below Re<sub>cell</sub> = 1 criterion (3.8 µm); 82 tests pass</td></tr>
+          <tr><td>SU2 shock standoff, fine grid</td><td>0.715 m</td><td>Estimate 0.88–1.23 m; agrees within about 5% with Hornung's cylinder fit at the computed density</td></tr>
+          <tr><td>SU2 stagnation q<sub>w</sub>, fine grid</td><td>0.154 MW/m²</td><td>Target 0.196 MW/m², or 0.183 when corrected for the 1,500 K wall</td></tr>
+          <tr><td>Mass balance across the shock layer (15°)</td><td>within 0.8% (fine grid)</td><td>3.1% coarse, 1.5% medium</td></tr>
+          <tr><td>SU2 NEMO CFD status</td><td>First order, three grids, not grid-converged</td><td>Next: second order, and a 45 mm cylinder measured in the HEG shock tunnel</td></tr>
         </tbody>
       </table>
     </div>
@@ -247,7 +254,7 @@
       </figure>
       <figure>
         <img src="tps_sensitivity.jpg" alt="Sensitivity of peak skin temperature and Scheil sensitization sum to tile conductivity and density" loading="lazy" />
-        <figcaption><strong>Property &amp; C-curve sensitivity:</strong> tile conductivity (×0.5 to ×2), density (140–350 kg/m³), and a decade shift on t<sub>nose</sub> (Scheil 304 spans 0.038 to 3.8 vs 304L at 0.0038).</figcaption>
+        <figcaption><strong>Property &amp; C-curve sensitivity:</strong> tile conductivity (×0.5 to ×2), density (140–350 kg/m³), and a decade shift on t<sub>nose</sub> (Scheil 304 spans 0.038 to 3.8 vs 304L at 0.0038). With a published one-hour nose the 304 sum for one entry is 0.06.</figcaption>
       </figure>
     </div>
 
@@ -257,7 +264,7 @@
   </section>
 
   <footer>
-    <span class="foot-note">Vehicle mass (120 t), geometry, tile and 304L properties are assumed ranges, not SpaceX data. All outputs come from <code>starship-reentry-sim</code>; SU2 CFD has not been executed yet.</span>
+    <span class="foot-note">Vehicle mass (120 t), geometry, tile and 304L properties are assumed ranges, not SpaceX data. All outputs come from <code>starship-reentry-sim</code>; the SU2 CFD is first order, not grid-converged and not yet compared with an experiment.</span>
     <div class="foot-links">
       <a href="../work/">← Work</a>
       <a href="../biomaterials/">Biomaterials →</a>
