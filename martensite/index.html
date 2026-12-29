@@ -289,9 +289,47 @@
     </div>
   </section>
 
-  <!-- 04 Characterization -> Bio-interfaces -->
+  <!-- 04 Thermodynamic driving force -->
+  <section aria-labelledby="h-thermo">
+    <div class="s-head"><span class="s-num">04</span><h2 id="h-thermo">Thermodynamic driving force</h2></div>
+    <p class="s-intro">
+      The FCC → BCC free energy difference comes from the open MatCalc steel database (<code>mc_fe</code> 2.062)
+      through pycalphad. Ms is the temperature where it falls to the Ghosh–Olson (1994) barrier. That value is used
+      either as extra inputs to the hybrid model or as a baseline that ML corrects. Each family below was held out
+      of training. RMSE and coverage are means of five seeds, so the hybrid column differs slightly from section 03.
+    </p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>RMSE (nominal 90% coverage)</th><th class="num">Hybrid</th><th class="num">Hybrid + thermo inputs</th><th class="num">Thermo Ms + ML correction</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td>Maraging / high-Ni</td><td class="num">255.39 K (10%)</td><td class="num">118.53 K (68%)</td><td class="num">72.75 K (80%)</td></tr>
+          <tr><td>High-Cr / tool steel</td><td class="num">70.99 K (86%)</td><td class="num">52.02 K (85%)</td><td class="num">62.07 K (86%)</td></tr>
+          <tr><td>AHSS / TRIP</td><td class="num">53.25 K (70%)</td><td class="num">44.15 K (74%)</td><td class="num">58.12 K (91%)</td></tr>
+          <tr><td>High-carbon</td><td class="num">44.51 K (94%)</td><td class="num">40.90 K (90%)</td><td class="num">39.51 K (99%)</td></tr>
+          <tr><td>All steels, 10-fold CV</td><td class="num">28.27 K</td><td class="num">26.91 K</td><td class="num">28.09 K</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="s-intro">
+      The driving force changes little when similar steels are in training. It helps most on maraging steels the model
+      has not seen, though coverage there is still below 90%.
+    </p>
+
+    <div class="note">
+      <strong>High-cobalt limit:</strong> the database is optimized below 3 wt% Co. On nine alloys with 13.5 to 30 wt% Co
+      from Ghosh and Olson's Table 3, AerMet 100 and AF1410 among them, the thermodynamic Ms is 68 to 231 K too high.
+      Predictions for these steels should not be relied on. The interactive predictor in section 01 runs the hybrid
+      model without the driving force.
+    </div>
+  </section>
+
+  <!-- 05 Characterization -->
   <section aria-labelledby="h-char">
-    <div class="s-head"><span class="s-num">04</span><h2 id="h-char">Materials characterization</h2></div>
+    <div class="s-head"><span class="s-num">05</span><h2 id="h-char">Materials characterization</h2></div>
     <div class="prose">
       <p>
         Even in a well-studied metallic transformation like austenite-to-martensite, bulk composition hits a hard
@@ -312,7 +350,7 @@
       All predictions, conformal intervals, and inverse-design candidates are computational estimates from
       composition and physics descriptors; no dilatometry or heat-treatment experiments were run here.
       Source code and benchmark outputs: <a href="https://github.com/fabzy4L/martensite-ms-model" target="_blank" rel="noopener">fabzy4L/martensite-ms-model</a>
-      (<code>results/benchmark_summary.json</code>).
+      (<code>results/benchmark_summary.json</code>, <code>results/thermo_summary.json</code>).
     </p>
     <div class="foot-links">
       <a href="../work/">← Work</a>
